@@ -101,11 +101,13 @@ A poor parameter choice therefore only ever costs ratio — never correctness.
 
 ## Determinism & parallelism
 
-ytool's `precomp` is only deterministic at `-t1` (a real race exists at `-t>1`).
-zpaq-std always passes `-t1` for stable, dedup-friendly output, and recovers
-throughput by running **many ytool processes in parallel** — one per file — from
-zpaq-std's own prefetch worker pool. Each file is deterministic; the batch is
-parallel.
+Since ytool **≥ c052153**, precomp output is **thread-count-invariant** on Linux
+(`-t1` == `-t4` == `-t8`, byte-for-byte — an earlier uninitialized field that
+leaked stack bytes into the `.pmp` was fixed). zpaq-std still runs **one ytool
+process per file in parallel** from its prefetch worker pool, and additionally
+hands a lone/few large files more threads so they don't precompress
+single-threaded — safe to do precisely because the output no longer depends on
+the thread count. See **Platform status** below for the Windows caveat.
 
 ## Version compatibility
 
@@ -115,6 +117,30 @@ archive extracts on Win-x86, verified byte-exact) but **not cross-version**
 **safely** — the container's version guard emits a warning and the file is left
 untouched, never decoded into garbage. **Ship a matched ytool per zpaq-std
 release.**
+
+## Container gating (`.tar` and other blobs)
+
+`-ytool` normally decides whether to precompress a file from its first bytes (a
+codec magic: gz, jpg, png, pdf, …). A **`.tar`** has no magic at offset 0 (its
+`ustar` marker is at byte 257), so the streams *inside* a tarball used to be
+invisible. Since v64.8j-pre5, a file with no offset-0 magic that looks like a
+container — a POSIX tar header, or a very large blob — is probed with ytool's
+cheap detect-only **`precomp -scan`**; if it reports streams, the file is
+precompressed, otherwise stored verbatim. Small non-container files never pay a
+scan. Needs ytool **≥ 5a6cb08** (which added `-scan`).
+
+## Platform status ⚠
+
+- **Linux:** fully confirmed — precomp is deterministic, container gating and
+  thread-invariant `-t>1` validated end-to-end (byte-exact round-trips).
+- **Windows:** **not yet at parity (open known issue).** ytool's `preflate`
+  handler (the deflate codec, in the default set) still produces run-to-run
+  byte differences in the `.pmp` on Windows — same size, decode always correct;
+  a suspected MinGW-specific issue in `preflate_dll.dll`, under investigation
+  upstream. **Correctness is unaffected** (files round-trip byte-exact, guarded
+  by the stored CRC), but **dedup of deflate streams is weaker on Windows**
+  until a fixed Windows ytool build ships. Matched Windows ytool binaries at the
+  required version are **not yet available**.
 
 ## See also
 
