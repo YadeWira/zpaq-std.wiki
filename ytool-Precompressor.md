@@ -133,14 +133,19 @@ scan. Needs ytool **≥ 5a6cb08** (which added `-scan`).
 
 - **Linux:** fully confirmed — precomp is deterministic, container gating and
   thread-invariant `-t>1` validated end-to-end (byte-exact round-trips).
-- **Windows:** **not yet at parity (open known issue).** ytool's `preflate`
-  handler (the deflate codec, in the default set) still produces run-to-run
-  byte differences in the `.pmp` on Windows — same size, decode always correct;
-  a suspected MinGW-specific issue in `preflate_dll.dll`, under investigation
-  upstream. **Correctness is unaffected** (files round-trip byte-exact, guarded
-  by the stored CRC), but **dedup of deflate streams is weaker on Windows**
-  until a fixed Windows ytool build ships. Matched Windows ytool binaries at the
-  required version are **not yet available**.
+- **Windows:** **not yet at parity — two open ytool-side issues** (correctness
+  is unaffected in both; files always round-trip byte-exact via the stored CRC):
+  1. **Container gating is a no-op.** `precomp -scan` emits no `SCAN <n>` count
+     on the Windows build (it works on Linux), so a `.tar` is stored verbatim
+     instead of being probed. Plain magic-file precomp (gz/jpg/…) still works.
+  2. **`preflate` is non-deterministic.** The deflate handler produces run-to-run
+     byte differences in the `.pmp` (same size, decode correct; a suspected
+     MinGW-specific `preflate_dll.dll` issue), so **dedup of deflate streams is
+     weaker on Windows**.
+
+  Verified on a real Win10 VM against ytool v0.9.7 (win-x64). Treat Windows
+  `-ytool` as functional-but-not-at-parity until a fixed Windows ytool build
+  lands.
 
 ## See also
 
