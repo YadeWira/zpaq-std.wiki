@@ -129,23 +129,28 @@ cheap detect-only **`precomp -scan`**; if it reports streams, the file is
 precompressed, otherwise stored verbatim. Small non-container files never pay a
 scan. Needs ytool **≥ 5a6cb08** (which added `-scan`).
 
-## Platform status ⚠
+## Platform status ✅
 
-- **Linux:** fully confirmed — precomp is deterministic, container gating and
-  thread-invariant `-t>1` validated end-to-end (byte-exact round-trips).
-- **Windows:** **not yet at parity — two open ytool-side issues** (correctness
-  is unaffected in both; files always round-trip byte-exact via the stored CRC):
-  1. **Container gating is a no-op.** `precomp -scan` emits no `SCAN <n>` count
-     on the Windows build (it works on Linux), so a `.tar` is stored verbatim
-     instead of being probed. Plain magic-file precomp (gz/jpg/…) still works.
-  2. **`preflate` is non-deterministic.** The deflate handler produces run-to-run
-     byte differences in the `.pmp` (same size, decode correct; a suspected
-     MinGW-specific `preflate_dll.dll` issue), so **dedup of deflate streams is
-     weaker on Windows**.
+**Linux and Windows are at parity** (verified end-to-end, the latter on a real
+Win10 VM against ytool v0.9.7): container gating fires on a `.tar`, round-trips
+byte-exact, and ytool precomp is deterministic and thread-invariant
+(`-t1`==`-t4`==`-t8`).
 
-  Verified on a real Win10 VM against ytool v0.9.7 (win-x64). Treat Windows
-  `-ytool` as functional-but-not-at-parity until a fixed Windows ytool build
-  lands.
+Getting here took fixing bugs on both sides, worth recording:
+- **ytool:** a phantom-slot write and an uninitialized `SI.Resource` field (both
+  leaked into the `.pmp` and broke `-t>1` determinism), a preflate `TaskPool`
+  init data race (`std::call_once` fix), plus a stale/mis-built Windows binary
+  that shipped without `-scan`.
+- **zpaq-std bridge (Windows-only, `-scan` capture):** ytool prints the
+  `SCAN <n>` count to **stderr**, but Windows `_popen` runs the command through
+  `cmd.exe`, which (a) does not reliably honour `2>&1` for a quoted-exe command,
+  and (b) strips the first/last quote of a command that begins and ends with `"`.
+  Both silently dropped the count → container gating no-op'd → the `.tar` was
+  stored verbatim (correctness never affected — verify + stored CRC). Fixed by
+  redirecting stdout/stderr each to its own temp file (no `&1` merge) and
+  wrapping the whole command in one extra quote pair on Windows.
+
+Use **ytool v0.9.7 or newer**. Requires ytool `-scan` for container gating.
 
 ## See also
 
