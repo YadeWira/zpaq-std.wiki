@@ -76,13 +76,16 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**An archive with `-ma` blocks only extracts in zpaq-std.** The payload is
-compressed by a codec no other zpaq has. Measured against the references:
+**`-ma:lz5`, `-ma:lz5hc` and `-ma:lz5f` extract in any zpaq.** Their blocks carry
+their own decoder written in ZPAQL (see [[Internals]]). **Every other `-ma` codec
+only extracts in zpaq-std**: its payload is compressed by a codec no other zpaq
+has. Measured against the references:
 
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m5` (native) | extracts correctly | extracts correctly |
-| any `-ma:algo` | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
+| `-ma:lz5` / `lz5hc` / `lz5f` | **extracts correctly** | **extracts correctly** |
+| any other `-ma:algo` | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 Other tools reject those blocks **by name** — `unknown post processing type` —
 instead of failing on a hash, still **list** the archive correctly, and in a
@@ -100,14 +103,14 @@ Since `v65.2k-pre21` the compatibility is **one-way**:
 | | |
 |---|---|
 | a newer zpaq-std reading older archives | **yes** |
-| an older zpaq-std reading newer `-ma` blocks | **no** |
+| an older zpaq-std reading newer `-ma` blocks | **no** — except `-ma:lz5`, which every version from pre20 on extracts |
 | an older zpaq-std reading newer **native** archives | **yes** — unchanged bytes |
 
 In a mixed or appended archive, an older version still recovers everything it
 could recover before, file by file. **Upgrade the machine that restores before
 the one that compresses.**
 
-**Use `-m0`…`-m5` if the archive has to be readable anywhere else.**
+**Use `-m0`…`-m5`, or `-ma:lz5`, if the archive has to be readable anywhere else.**
 
 ## 32-bit note
 

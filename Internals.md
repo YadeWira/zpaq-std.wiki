@@ -8,8 +8,9 @@ covers what zpaq-std adds on top of it.
 
 zpaq is self-describing: a block normally carries its own decompressor as ZPAQL
 bytecode, which is why any zpaq can read any zpaq archive. `-ma` does not work
-that way: its codecs run as native C in zpaq-std, and the block carries no ZPAQL
-decoder for them. So an `-ma` block is written like this:
+that way for most codecs: they run as native C in zpaq-std, and the block carries
+no ZPAQL decoder for them (LZ5 is the exception, below). So such a block is
+written like this:
 
 - the block method is **`store`** (`m="04,0"`): the payload is kept as-is;
 - the payload is the **externally compressed** bytes;
@@ -51,16 +52,37 @@ Rules the tag follows:
 An older zpaq-std does not know the tag either, which is why the compatibility is
 one-way — see [Usage → Portability](Usage#portability).
 
-### Could `-ma` archives be made readable everywhere?
+### ZPAQLZ5: the `-ma:lz5` blocks that ARE readable everywhere
 
-For some codecs, yes. An earlier version of this page said they "cannot be
-expressed in ZPAQL"; that was wrong. [zpaqlpy](https://github.com/pothos/zpaqlpy)
-compiles a complete **brotli** decoder to ZPAQL and writes valid zpaq blocks that
-any zpaq can decode — more slowly than native brotli. An LZMA decoder in ZPAQL
-has also been reported. Carrying such a decoder in the block would make those
-`-ma` archives genuinely portable, not just honest about failing. Being evaluated
-(bytecode size against the 64 KB post-processor limit, and decode speed) — see
-[issue #1](https://github.com/YadeWira/zpaq-std/issues/1).
+For some codecs the answer to "could `-ma` be portable?" is yes, and LZ5 is the
+first one done. Every `-ma:lz5`, `-ma:lz5hc` and `-ma:lz5f` block carries an LZ5
+block decoder written in ZPAQL as its post-processor — the way zpaq's own `-m1`
+carries its LZ77 decoder. Any zpaq runs it without knowing what LZ5 is.
+
+- **Size:** about 430 bytes of bytecode per block. The window is not in the
+  bytecode but in the block header (4 MB for LZ5), so one program serves every
+  LZ5-format block — including lz6's HC blocks, whose format is the same with a
+  16 MB window (checked against lz6's 13 test vectors, offsets up to 16,777,039).
+- **Speed in other tools:** 62–103 MB/s with the ZPAQL JIT, 11 MB/s without.
+- **zpaq-std itself does not run it.** When the post-processor finishes loading a
+  program, it compares it byte for byte with the canonical ZPAQLZ5 bytecode; if it
+  matches, it switches to pass-through and the `-ma` layer decodes LZ5 natively.
+  The paranoid `p` command's decoder has no such shortcut on purpose.
+- **Frozen.** Every archive carries its own copy and zpaq-std recognises it byte
+  for byte, so the program can never change; a different one would be added
+  alongside.
+- **The segment SHA-1 is the original's**, not the LZ5 bytes', because a foreign
+  zpaq compares it against the decoder's output.
+- **Tagged `zpaqstd-ma2:`** instead of `zpaqstd-ma:`. With the old tag, pre21–pre23
+  ran the ZPAQL and then decoded LZ5 a second time (measured: `31319`). No released
+  version knows the new tag, so every version from pre20 on simply runs the
+  decoder and extracts correctly.
+
+Why only LZ5 for now: the approach needs a codec without entropy coding. A
+brotli decoder in ZPAQL exists ([zpaqlpy](https://github.com/pothos/zpaqlpy)) and
+works, but measured at about 63 KB of bytecode and 1.6 MB/s, and it is GPL-3,
+which zpaq-std (MIT) cannot ship. zpaqfranz's author reached the same conclusion
+for his `-m6` (LZ4 with a ZPAQL decoder).
 
 ## Attribute-only updates and the stored hash
 
