@@ -53,6 +53,13 @@ This is exactly how the releases are built: the stock `x86_64-w64-mingw32-g++`
 toolchain was required; that requirement came from packPNG, which is gone, and
 it does not apply to the current code.
 
+**Reproducible `.exe`.** The linker is told `--no-insert-timestamp`, and the
+post-link `strip` runs with `SOURCE_DATE_EPOCH` (default `0`). Both are needed:
+`strip` rewrites the PE header with the current time even when the linker wrote
+none, and it has no option of its own to stop that. So the TimeDateStamp is `0`,
+and two builds of the same source are byte-identical. Pass your own
+`SOURCE_DATE_EPOCH=...` to `make` if you package it.
+
 **Target: Windows 7 SP1 and later**, x86 and x64 (`_WIN32_WINNT` is `0x0601` on
 purpose). Releases are checked on a real Windows 7 SP1 before publishing.
 
@@ -92,7 +99,10 @@ loads WinFsp at run time. Untested by us — verify it before relying on it.
 3. `make clean && make CROSS_COMPILE=i686-w64-mingw32-` → `…-windows-x86.exe`
 4. `sha256sum` all three into `SHA256SUMS.txt`
 5. Run the verification battery (`test/testlab/`) on the exact binaries, plus a
-   pass on real Windows 7 for the two `.exe`
+   pass on real Windows 7 for the two `.exe`. **All three builds are
+   reproducible**, so "the published binary is the one that was tested" is a
+   `sha256sum` comparison — if a rebuild gives a different hash, the source or the
+   toolchain changed.
 6. `gh release create <tag> --prerelease` with the four files. Tags are
    `v<zpaqfranz-base>-pre<N>`, e.g. `v65.2k-pre22`.
 
