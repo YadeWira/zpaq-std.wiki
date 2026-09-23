@@ -8,9 +8,8 @@ covers what zpaq-std adds on top of it.
 
 zpaq is self-describing: a block normally carries its own decompressor as ZPAQL
 bytecode, which is why any zpaq can read any zpaq archive. `-ma` does not work
-that way — it uses codecs (zstd, brotli, bsc…) that cannot be expressed in ZPAQL
-(the bytecode is capped at 64 KB and runs on a 4-register VM with no
-subroutines). So an `-ma` block is written like this:
+that way: its codecs run as native C in zpaq-std, and the block carries no ZPAQL
+decoder for them. So an `-ma` block is written like this:
 
 - the block method is **`store`** (`m="04,0"`): the payload is kept as-is;
 - the payload is the **externally compressed** bytes;
@@ -51,6 +50,17 @@ Rules the tag follows:
 
 An older zpaq-std does not know the tag either, which is why the compatibility is
 one-way — see [Usage → Portability](Usage#portability).
+
+### Could `-ma` archives be made readable everywhere?
+
+For some codecs, yes. An earlier version of this page said they "cannot be
+expressed in ZPAQL"; that was wrong. [zpaqlpy](https://github.com/pothos/zpaqlpy)
+compiles a complete **brotli** decoder to ZPAQL and writes valid zpaq blocks that
+any zpaq can decode — more slowly than native brotli. An LZMA decoder in ZPAQL
+has also been reported. Carrying such a decoder in the block would make those
+`-ma` archives genuinely portable, not just honest about failing. Being evaluated
+(bytecode size against the 64 KB post-processor limit, and decode speed) — see
+[issue #1](https://github.com/YadeWira/zpaq-std/issues/1).
 
 ## Attribute-only updates and the stored hash
 
