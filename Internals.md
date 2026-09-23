@@ -73,6 +73,11 @@ carries its LZ77 decoder. Any zpaq runs it without knowing what LZ5 is.
   alongside.
 - **The segment SHA-1 is the original's**, not the LZ5 bytes', because a foreign
   zpaq compares it against the decoder's output.
+- **`-ma:lz6` uses the same program.** lz6's block format is LZ5 v1.5's, frozen
+  by lz6 as its portable profile; zpaq-std caps its window at 4 MB. Its blocks
+  are tagged `zpaqstd-ma2:lz5-lz6:` so that pre24, which skips the program and
+  looks for `zpaqstd-ma2:lz5` to decode natively, reads them too. lz6 itself is
+  experimental and its encoder may change a lot; the block format may not.
 - **Tagged `zpaqstd-ma2:`** instead of `zpaqstd-ma:`. With the old tag, pre21–pre23
   ran the ZPAQL and then decoded LZ5 a second time (measured: `31319`). No released
   version knows the new tag, so every version from pre20 on simply runs the

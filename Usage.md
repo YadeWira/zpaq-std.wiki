@@ -76,7 +76,7 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**`-ma:lz5`, `-ma:lz5hc` and `-ma:lz5f` extract in any zpaq.** Their blocks carry
+**`-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f` and `-ma:lz6` extract in any zpaq.** Their blocks carry
 their own decoder written in ZPAQL (see [[Internals]]). **Every other `-ma` codec
 only extracts in zpaq-std**: its payload is compressed by a codec no other zpaq
 has. Measured against the references:
@@ -84,7 +84,7 @@ has. Measured against the references:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m5` (native) | extracts correctly | extracts correctly |
-| `-ma:lz5` / `lz5hc` / `lz5f` | **extracts correctly** | **extracts correctly** |
+| `-ma:lz5` / `lz5hc` / `lz5f` / `lz6` | **extracts correctly** | **extracts correctly** |
 | any other `-ma:algo` | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 Other tools reject those blocks **by name** — `unknown post processing type` —
@@ -103,14 +103,23 @@ Since `v65.2k-pre21` the compatibility is **one-way**:
 | | |
 |---|---|
 | a newer zpaq-std reading older archives | **yes** |
-| an older zpaq-std reading newer `-ma` blocks | **no** — except `-ma:lz5`, which every version from pre20 on extracts |
+| an older zpaq-std reading newer `-ma` blocks | **no** — except `-ma:lz5` and `-ma:lz6`, which every version from pre20 on extracts |
 | an older zpaq-std reading newer **native** archives | **yes** — unchanged bytes |
 
 In a mixed or appended archive, an older version still recovers everything it
 could recover before, file by file. **Upgrade the machine that restores before
 the one that compresses.**
 
-**Use `-m0`…`-m5`, or `-ma:lz5`, if the archive has to be readable anywhere else.**
+**Use `-m0`…`-m5`, `-ma:lz5` or `-ma:lz6` if the archive has to be readable anywhere else.** `-ma:lz6` (level 0) is the low-CPU choice: about the CPU of lz4 with a smaller archive.
+
+> **lz6 is experimental and subject to major changes.** What can change is lz6's
+> *encoder*: its ratio, speed and levels, so `-ma:lz6` may compress differently
+> from one zpaq-std release to the next, and its levels may be renumbered. What
+> cannot change is the *block format* `-ma:lz6` writes, which lz6 froze as its
+> portable profile: every archive already written carries its own decoder and
+> stays readable, by zpaq-std and by any other zpaq. Any future lz6 format would
+> get a new name, never this one.
+
 
 ## 32-bit note
 
