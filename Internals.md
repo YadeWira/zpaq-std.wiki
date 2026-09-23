@@ -1,103 +1,84 @@
 # Internals
 
-This page covers the precompression pipeline and the on-disk container formats
-that `-ytool` and the legacy `-pc` add on top of a normal zpaq archive. The
-underlying archive (dedup engine, journaling, block format) is inherited
-unchanged from `zpaqfranz`/zpaq 7.15 and is not re-documented here.
+The underlying archive — dedup engine, journaling, block format — is inherited
+unchanged from `zpaqfranz` / zpaq 7.15 and is not re-documented here. This page
+covers what zpaq-std adds on top of it.
 
-## Precompress pipeline
+## How an `-ma` block is stored
 
-Precompression sits **between** the file bytes and zpaq's fragmenting/CM codec.
+zpaq is self-describing: a block normally carries its own decompressor as ZPAQL
+bytecode, which is why any zpaq can read any zpaq archive. `-ma` does not work
+that way — it uses codecs (zstd, brotli, bsc…) that cannot be expressed in ZPAQL
+(the bytecode is capped at 64 KB and runs on a 4-register VM with no
+subroutines). So an `-ma` block is written like this:
 
-**Add path:**
+- the block method is **`store`** (`m="04,0"`): the payload is kept as-is;
+- the payload is the **externally compressed** bytes;
+- the codec is named in the block's comment:
+  `zpaqstd-ma:<algo>:<level>:<original size>`.
 
-1. Sniff each file's head for a magic that suggests embedded compressed streams
-   (gzip/zlib/zip/pdf, JPEG `FF D8 FF`, PNG `89 50 4E 47`, RIFF/WAV, MP3 `ID3`
-   or an `FF` sync). Gate: `yt_magic_candidate()` / `pc_transform_candidate()`.
-2. Candidates ≥ 18 bytes go to `pc_transform_encode` → `ytool_file_encode`
-   (or `pcf_file_encode` for legacy `-pc`), which runs the external precompressor
-   and **verifies a byte-exact round-trip** before accepting.
-3. On success the file is replaced by a **self-describing container** and stored;
-   on any failure the **original bytes** are stored verbatim.
+On extraction zpaq-std reads the comment, runs the matching decoder, and checks
+the result against the original size. Because the comment is per block, **one
+archive can mix codecs** freely.
 
-Precompression happens per file in parallel via zpaq's `PcfPrefetch` worker pool
-(one external process per file, `-t1` each → deterministic + parallel).
+### The portability tag
 
-**Extract path:**
+A foreign zpaq obeys the block: "this is stored, copy it as is". It gets the
+compressed bytes, and the fragment hash then fails — which is exactly what a
+corrupt archive looks like.
 
-1. zpaq decodes the archive normally (this is what the main `%` tracks).
-2. A **reverse post-pass** walks the extracted files: `pc_reverse_file` inspects
-   each, dispatches `zYTL` → `ytool_authentic_reverse` and the legacy PCF magic →
-   `pcf_authentic_reverse2`, and restores the exact original bytes. Non-container
-   files are filtered out inside `pc_reverse_file` (it is universal — every file
-   is offered, only real containers are touched).
-3. Progress line: `Reversing precompressed streams: N ... done` (counts files;
-   runs in parallel after decode, so it is separate from the main `%`).
-
-`pc_reverse_file` returns `bool` — `true` only on a real, verified reversal, so
-the progress counter and the "done" summary reflect actual work.
-
-## `zYTL` container (`-ytool`)
-
-Produced by `ytool_file_encode`, magic **`z Y T L`**, version byte `1`:
+To make that failure honest, **since `v65.2k-pre21`** every `-ma` block is tagged
+in the one place the format reserves for it. The first byte of the
+post-processing stream is `0` = PASS or `1` = PROG, and every implementation
+derived from Mahoney's reference code rejects anything else **by name**. zpaq-std
+writes `2` on `-ma` blocks, so other tools report
 
 ```
-"zYTL" | ver(1) | verstr(len8 + bytes) | origsize(varint) | origcrc32(4) | pmp
+skipping [2..2] at 1319: unknown post processing type
 ```
 
-| Field | Purpose |
-|---|---|
-| `zYTL` | magic; `ytool_is_container()` is the cheap pre-check |
-| `ver` | container format version (currently `1`) |
-| `verstr` | the **ytool version string** (e.g. `0.9.7`) — ytool's `.pmp` has no version field of its own, so we add this guard |
-| `origsize` | original byte length (varint) — checked on reverse |
-| `origcrc32` | IEEE CRC-32 (poly `0xEDB88320`) of the original — checked on reverse |
-| `pmp` | ytool's precompressed payload (the expanded stream) |
+and move on: they still list the archive and still extract the native files.
 
-**Authenticity is by stored hash, not by re-encoding.** On extract, ytool decodes
-`pmp` and the result must match both `origsize` and `origcrc32`. Re-encoding to
-verify would be fragile because ytool's multi-thread `precomp` is
-non-deterministic — so we hash instead. This also makes the format immune to
-ytool `-t>1` behavior.
+Rules the tag follows:
 
-The `verstr` guard means a mismatched ytool version does not silently produce
-garbage: extraction emits a warning (code `00568`) and leaves the file untouched
-rather than trusting an incompatible decoder. `.pmp` streams are
-**cross-architecture** compatible but **not cross-version** (ytool is pre-1.0).
+- **Per block, decided by the block's own comment** — not by the global `-ma`
+  flag. Marking by the global also caught the index blocks and corrupted the
+  listing other tools produce; that was the first attempt, and it was wrong.
+- **Only on blocks that really carry external payload.** When `-ma` does not
+  beat the original, the block stays native and untagged.
+- **Readers accept `2` in addition to `0`**, treating it as PASS. That is what
+  keeps every archive written before the tag readable.
 
-## PCF container (legacy `-pc`)
+An older zpaq-std does not know the tag either, which is why the compatibility is
+one-way — see [Usage → Portability](Usage#portability).
 
-The old preflate-based `-pc` path uses its own `zPCF`-style container and
-`pcf_authentic_reverse2`, which returns `0` (ok), or `2` (recognized but
-un-reversible → warning `00566`, file left as-is). `-ytool` supersedes `-pc`;
-both currently coexist in the code and dispatch through the same universal
-`pc_reverse_file`.
+## Attribute-only updates and the stored hash
 
-## Key design decisions
+When `a` finds a file whose **only** change is an attribute (same size, same
+date), it does not re-read it: the new entry reuses the previous fragments. The
+per-file hash is then **carried over** from the previous version.
 
-- **External subprocess, single bridge.** ytool is FPC + codec `.so/.dll` with no
-  clean C library, so it is shelled out through **one** call point
-  (`compressors/ytool/ytool_bridge.cpp`). A future ytool CLI change is a one-line
-  edit. Binary resolution: explicit path > `ZPAQ_YTOOL` env > `ytool` on `PATH`.
-- **`-t1` per process, parallel across files.** Determinism where it matters
-  (stable, dedup-friendly output), throughput from the worker pool.
-- **`-l0`, no `-dd`.** Store-only (skip ytool's own final lzma2 — zpaq's `-ma:`
-  does that better) and no ytool-side dedup (leave dedup to zpaq's CDC).
-- **Verify-then-store + hash-on-reverse.** Correctness never depends on the
-  precompressor being deterministic or even present; worst case is lost ratio.
-- **File-count progress over intra-file `-bar`.** ytool exposes a `-bar` flag
-  emitting `PROGRESS <done> <total>` on stderr; zpaq-std currently reports the
-  reverse pass at **file-count** granularity and keeps `-bar` wired-ready for
-  finer single-huge-file progress later.
+If there is no usable previous hash — the old one is all zeros (written by a
+version that had upstream bug #282), or it was computed with a different hash
+algorithm — the file is **re-read** instead (since `v65.2k-pre22`). Content is
+unchanged, so dedup finds the same fragments: it costs one read, not space.
+Without that, the zero was carried into every new version and `v` reported the
+file as FAILED forever.
 
-## Source map
+The "re-read?" test uses **the same attribute expression** as the "write an
+entry?" test, on purpose: the bug existed because those two decisions looked at
+different things.
 
-| Thing | Location |
-|---|---|
-| Bridge API | `compressors/ytool/ytool_bridge.h` |
-| Bridge impl | `compressors/ytool/ytool_bridge.cpp` |
-| `-ytool` flag + `-ytool:` parse | `zpaq-std.cpp` (flag registry + option loop) |
-| Add gate / dispatch | `yt_magic_candidate`, `pc_transform_encode` |
-| Extract reverse pass | `pc_reverse_file` + reverse post-pass loop |
+## Archives written by removed features
 
-See **[[ytool Precompressor|ytool-Precompressor]]** for the user-facing view.
+`-ytool` (removed in `v64.8j-pre19`) and `-pc` (removed in `v64.8j-pre14`) did not
+store the original file: they stored a **container**, and needed code to turn it
+back. That code is gone. What remains is a 4-byte magic check on extraction, so
+a container is never left on disk behind a silent "all OK":
+
+| container | magic | warning | recover with |
+|---|---|---|---|
+| `-ytool` | `zYTL` | `00568!` | `v64.8j-pre18` or earlier, plus the ytool binary |
+| `-pc` | `zPCF` | `00566!` | `v64.8j-pre13` or earlier |
+
+See [[Removed features|ytool-Precompressor]].

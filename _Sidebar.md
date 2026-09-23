@@ -2,9 +2,9 @@
 
 - [[Home]]
 - [[Usage]]
-- [[ytool Precompressor|ytool-Precompressor]]
 - [[Building]]
 - [[Internals]]
+- [[Removed features|ytool-Precompressor]]
 
 ---
 

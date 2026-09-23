@@ -1,14 +1,18 @@
 # Building
 
-zpaq-std is one big C++ translation unit (`zpaq-std.cpp`, ~104k lines) plus the
-bundled codecs under `compressors/`. The `Makefile` drives everything; there are
-no external system dependencies to install for the codecs.
+zpaq-std is one large C++ translation unit (`zpaq-std.cpp`, ~113k lines), the
+extracted `libdivsufsort/` module, and the bundled codecs under `compressors/`.
+The `Makefile` drives everything; there is nothing to install for the codecs.
+
+**Compiler:** a C11/C++ capable GCC. libdeflate 1.26 requires **C11** (it dropped
+its own `restrict` fallback); gcc 14 and the mingw cross compilers used for the
+releases all report `__STDC_VERSION__ 201710L`.
 
 ## Native (Linux)
 
 ```bash
 make            # == make build; produces ./zpaq-std
-make -jN build  # parallel is fine for a NATIVE build
+make -jN        # parallel is fine for a single native build
 ```
 
 Handy targets:
@@ -19,72 +23,78 @@ Handy targets:
 | `make debug` | `-g -O0 -Wall -Wextra`, no optimization |
 | `make static` | Statically-linked native binary |
 | `make m32` | 32-bit Linux (i386/i686) via g++-multilib |
-| `make nointel` | Drop Intel JIT (`-DNOJIT`) |
+| `make nointel` | Drop the Intel JIT (`-DNOJIT`) |
 | `make install` | Build + install |
-| `make clean` | Remove object files + binary |
+| `make clean` | Remove every object file and the binary |
 | `make help` | Full target list |
 
 ## Windows (mingw cross-compile)
 
-Cross builds are selected by `CROSS_COMPILE`. The Makefile auto-detects the
-mingw prefix and turns on `-mconsole -static -static-libgcc -static-libstdc++`
-(so the `.exe` has no libgcc/libstdc++/winpthread DLL dependency), runs
-`windres` on the resource file, appends `.exe`, and strips `.comment`.
-
-Use the **posix** thread variant of the toolchain (`*-posix`) — the win32
-variant lacks the C++ threading the code needs.
+Cross builds are selected with `CROSS_COMPILE`. The Makefile detects mingw and
+turns on `-mconsole -static -static-libgcc -static-libstdc++` (no libgcc /
+libstdc++ DLL dependency), runs `windres` on the resource file, and appends
+`.exe`. It links **msvcrt only, never ucrt**: mixing them drags in the
+`api-ms-win-crt-*` stubs, which Windows 7 does not guarantee.
 
 ```bash
 # Windows x64
 make clean
-make CROSS_COMPILE=x86_64-w64-mingw32- CXX=g++-posix
+make CROSS_COMPILE=x86_64-w64-mingw32-
 # -> zpaq-std.exe (PE32+)
 
 # Windows x86 (extract-only build)
 make clean
-make CROSS_COMPILE=i686-w64-mingw32- CXX=g++-posix
+make CROSS_COMPILE=i686-w64-mingw32-
 # -> zpaq-std.exe (PE32)
 ```
 
-`CXX := $(CROSS_COMPILE)$(CXX)`, so `CXX=g++-posix` becomes
-`x86_64-w64-mingw32-g++-posix`.
+This is exactly how the releases are built: the stock `x86_64-w64-mingw32-g++`
+(thread model **win32**). An older version of this page said the `-posix`
+toolchain was required; that requirement came from packPNG, which is gone, and
+it does not apply to the current code.
 
-> The Windows **x86** binary is **extract-only** — it can restore archives but
-> not create them. x64 and Linux are full builds.
+**Target: Windows 7 SP1 and later**, x86 and x64 (`_WIN32_WINNT` is `0x0601` on
+purpose). Releases are checked on a real Windows 7 SP1 before publishing.
+
+> The Windows **x86** binary is **extract-only** — it restores and tests
+> archives but does not create them. x64 and Linux are full builds.
 
 ## ⚠ Cross-build rules (learned the hard way)
 
-- **Deep-clean `.o` before every cross build.** Object files from a different
-  target silently poison the link. Always `make clean` first.
-- **Never run two cross-compiles in parallel.** They clobber each other's `.o`
-  files (same object paths). Build **serially**: clean → x64 → clean → x86.
-- Parallel `-jN` is fine for a single **native** build; do not `-j` across
-  targets.
+- **`make clean` before every cross build.** Objects from another target
+  silently poison the link.
+- **Never run two builds in parallel on the same tree.** They share object
+  paths and clobber each other. Build **serially**: clean → Linux → clean → x64
+  → clean → x86.
+- `-jN` is fine *within* one build; do not overlap targets.
 
-## The ytool bridge object
+## Optional: `MOUNT=1`
 
-The `-ytool` bridge compiles as its own object and links after the PPMd object:
+`zpaqfranz` 65.x brought a `mount` command (the archive as a read-only drive).
+It is **off by default**, because it needs FUSE (Linux) or WinFsp (Windows) at
+build time *and* at run time — and zpaq-std keeps the promise that no flag needs
+anything installed.
 
-```make
-YTOOLOBJ := compressors/ytool/ytool_bridge.o
-# added to the link line and to the prerequisites; built with:
-$(YTOOLOBJ): compressors/ytool/%.o: compressors/ytool/%.cpp
-	$(CXX) $(ZPAQ_CXXFLAGS) -c $< -o $@
+```bash
+make MOUNT=1                                        # Linux: needs libfuse3-dev
+make MOUNT=1 CROSS_COMPILE=x86_64-w64-mingw32-      # Windows: needs the WinFsp
+                                                    # headers (WINFSP_INC=...)
 ```
 
-It uses `popen`/`pclose` on POSIX and `_popen`/`_pclose` on Windows (guarded by
-`#if defined(_WIN32)`), so it builds cleanly under mingw. Note this only links
-the **bridge** — the ytool binary itself is a separate runtime dependency, see
-**[[ytool Precompressor|ytool-Precompressor]]**.
+Nothing is bundled and nothing is linked statically: on Linux it links the
+system libfuse3 dynamically (what LGPL-2.1 contemplates); on Windows the code
+loads WinFsp at run time. Untested by us — verify it before relying on it.
 
 ## Release procedure (per version)
 
-1. `make clean && make build` → linux-x64.
-2. `make clean && make CROSS_COMPILE=x86_64-w64-mingw32- CXX=g++-posix` →
-   windows-x64.exe.
-3. `make clean && make CROSS_COMPILE=i686-w64-mingw32- CXX=g++-posix` →
-   windows-x86.exe.
-4. `sha256sum` all three into `SHA256SUMS.txt`.
-5. Publish with `gh release create` (pre-releases are tagged `vXX-preN`).
-6. Ship a **matched ytool** build per platform alongside — `-ytool` streams are
-   not cross-version. See [[ytool Precompressor|ytool-Precompressor]].
+1. `make clean && make` → `zpaq-std-<ver>-linux-x64`
+2. `make clean && make CROSS_COMPILE=x86_64-w64-mingw32-` → `…-windows-x64.exe`
+3. `make clean && make CROSS_COMPILE=i686-w64-mingw32-` → `…-windows-x86.exe`
+4. `sha256sum` all three into `SHA256SUMS.txt`
+5. Run the verification battery (`test/testlab/`) on the exact binaries, plus a
+   pass on real Windows 7 for the two `.exe`
+6. `gh release create <tag> --prerelease` with the four files. Tags are
+   `v<zpaqfranz-base>-pre<N>`, e.g. `v65.2k-pre22`.
+
+**Never pack the binaries with UPX** (or any packer): it is not bit-exact, and the
+whole verification relies on comparing binaries and archives byte for byte.

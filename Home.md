@@ -1,12 +1,13 @@
 # zpaq-std wiki
 
 **zpaq-std** — a deduplicated, versioned, append-only archiver maintained as a
-**single-file C++ program** with **18 bundled, swappable compression algorithms**
-and **zero system dependencies**.
+C++ program with **17 bundled compression libraries** (21 `-ma` switches) and
+**zero system dependencies**: every flag works with nothing installed on the host.
 
 A personal fork by [YadeWira](https://github.com/YadeWira), based on Franco
-Corbelli's `zpaqfranz`, derived in turn from Matt Mahoney's public-domain
-zpaq 7.15. Current version: **64.8j**.
+Corbelli's [`zpaqfranz`](https://github.com/fcorbelli/zpaqfranz) — currently on
+its **65.2** release — derived in turn from Matt Mahoney's public-domain zpaq
+7.15. Latest builds: **[Releases](https://github.com/YadeWira/zpaq-std/releases)**.
 
 Think of it as a single-file "Time Machine": every run only adds the deltas, so
 5 daily backups of the same data cost roughly the space of 1, not 5×. The
@@ -15,28 +16,25 @@ was actually added.
 
 ## Pages
 
-- **[[Usage]]** — commands (`a` / `x` / `l`), core flags, the `-ma:` external
-  compressor table, worked examples.
-- **[[ytool Precompressor|ytool-Precompressor]]** — the `-ytool` external
-  precompressor (replaces the old `-pc`): what it is, how to use it, custom
-  params, the runtime dependency, and why it is safe by construction.
-- **[[Building]]** — building for Linux and Windows (x64/x86) via the mingw
-  cross toolchain; Makefile targets and gotchas.
-- **[[Internals]]** — on-disk container formats (`zYTL`, PCF), the precompress
-  pipeline, and key design decisions.
+- **[[Usage]]** — commands (`a` / `x` / `l` / `t`), core flags, the `-ma:`
+  external compressors, and **what `-ma` costs in portability**.
+- **[[Building]]** — Linux and Windows (x64/x86) builds, Makefile targets, the
+  optional `mount` switch, and the release procedure.
+- **[[Internals]]** — how an `-ma` block is stored and tagged, and what happens
+  to archives written by removed features.
+- **[[Removed features|ytool-Precompressor]]** — `-ytool` and `-pc`: gone, and
+  how to recover archives that used them.
 
 ## What it does
 
 - **Deduplicated** — identical blocks across files and versions are stored once
 - **Versioned** — each run is a new snapshot inside the same `.zpaq` file
-- **Compressed** — zpaq's internal CM codec, then an optional second-pass
-  external compressor chosen per-archive (`-ma:`)
-- **Precompressed** — optional `-ytool` pass expands embedded compressed streams
-  (deflate/JPEG/PNG/MP3/…) so they recompress far better
+- **Compressed** — zpaq's internal CM codec, or an external compressor chosen
+  per archive with `-ma:`
 - **Append-only** — never modifies existing data; ideal for incremental sync
 - **Self-verifying** — per-block CRC-32 / XXHASH64 / SHA-1, optional
   SHA-2/SHA-3/Whirlpool/BLAKE3
-- **Single file** — no repositories, no databases, no temp files
+- **One archive file** — no repositories, no databases, no temp files
 
 ## Quick start
 
@@ -50,8 +48,10 @@ zpaq-std x backup.zpaq -to /restore
 # List contents
 zpaq-std l backup.zpaq
 
-# Best practical ratio: precompress + strong external pass
-zpaq-std a backup.zpaq /data -ytool -ma:flzma2:9
+# Stronger compression with a bundled external codec
+zpaq-std a backup.zpaq /data -ma:flzma2:9
 ```
 
-> Releases: <https://github.com/YadeWira/zpaq-std/releases>
+> **Before using `-ma`, read [Usage → Portability](Usage#portability).** An archive with `-ma`
+> blocks only extracts in zpaq-std — no other zpaq can read those blocks. The
+> native methods (`-m0`…`-m5`) stay readable everywhere.
