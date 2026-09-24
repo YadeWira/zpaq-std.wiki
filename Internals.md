@@ -103,8 +103,24 @@ from [zpaqf](https://github.com/kaitz/zpaqf) (public domain), where it serves hi
   the native path only when the block comment has `zpaqstd-ma2:`. Since pre27 this
   applies to ZPAQLZ5 as well.
 
-Why not the other LZMA codecs, `-ma:lz` (lzip) and `-ma:flzma2` (LZMA2): the
-program reads raw LZMA1 with its 5-byte header, which neither container is.
+### ZPAQFLZMA2, ZPAQLZIP, ZPAQSNAPPY (pre28)
+
+- **ZPAQFLZMA2** (`-ma:flzma2`): an LZMA2 decoder in ZPAQL, written for zpaq-std on
+  top of kaitz's LZMA1 decoder. His per-symbol loop is verbatim, except that
+  posState and the lp bits count from the last dictionary reset (fast-lzma2 resets
+  the dictionary mid-stream at low levels). Around it, a chunk walker: control
+  byte, uncompressed chunks, state / property / dictionary resets, and a
+  range-coder restart per chunk, jumping to the next chunk by its packed size.
+  Block: original size (4 bytes) + FL2_compress's output. 2,155 bytes of bytecode.
+- **ZPAQLZIP** (`-ma:lz`): lzip is LZMA1 (lc=3 lp=0 pb=2) inside a 6-byte header
+  and a 20-byte trailer; zpaq-std stores the LZMA with ZPAQLZMA's header, so the
+  same program extracts it. Tagged `zpaqstd-ma2:lzma:<level>:<size>:lzip`, because
+  pre27 recognises ZPAQLZMA and needs that tag to decode natively.
+- **ZPAQSNAPPY** (`-ma:snappy`): snappy's raw block decoded one byte at a time,
+  with a 64 KB circular window (pm=16). 307 bytes of bytecode.
+
+Sizes are measured by compiling the program (`pz.hend - pz.hbegin`), not from
+zpaqd's listing, which does not give them.
 
 Why so few portable codecs: someone has to write the decoder in ZPAQL, small and
 fast enough, under a licence zpaq-std can ship. A brotli decoder in ZPAQL exists
