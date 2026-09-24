@@ -96,7 +96,7 @@ from [zpaqf](https://github.com/kaitz/zpaqf) (public domain), where it serves hi
   the compressed data behind it.
 - **The stream** is what that program reads: 5 bytes of LZMA properties, 4 bytes
   of original size, then raw LZMA without an end marker.
-- **Size and speed:** about 300 bytes of bytecode; 13–36 MB/s in other tools with
+- **Size and speed:** about 2 KB of bytecode (1,998 bytes); 13–36 MB/s in other tools with
   the JIT, 0.8–2.3 MB/s without; 32 MB per thread for a 16 MB block.
 - **The shortcut needs the tag.** zpaqf's own `-m3` blocks carry the same program
   and no zpaq-std tag, so recognising the bytecode is not enough: zpaq-std takes
