@@ -9,7 +9,7 @@ covers what zpaq-std adds on top of it.
 zpaq is self-describing: a block normally carries its own decompressor as ZPAQL
 bytecode, which is why any zpaq can read any zpaq archive. `-ma` does not work
 that way for most codecs: they run as native C in zpaq-std, and the block carries
-no ZPAQL decoder for them (LZ5 is the exception, below). So such a block is
+no ZPAQL decoder for them (LZ5, lz6 and LZMA are the exceptions, below). So such a block is
 written like this:
 
 - the block method is **`store`** (`m="04,0"`): the payload is kept as-is;
@@ -83,11 +83,34 @@ carries its LZ77 decoder. Any zpaq runs it without knowing what LZ5 is.
   version knows the new tag, so every version from pre20 on simply runs the
   decoder and extracts correctly.
 
-Why only LZ5 for now: the approach needs a codec without entropy coding. A
-brotli decoder in ZPAQL exists ([zpaqlpy](https://github.com/pothos/zpaqlpy)) and
-works, but measured at about 63 KB of bytecode and 1.6 MB/s, and it is GPL-3,
-which zpaq-std (MIT) cannot ship. zpaqfranz's author reached the same conclusion
-for his `-m6` (LZ4 with a ZPAQL decoder).
+### ZPAQLZMA: `-ma:lzma`
+
+The second portable codec, and the first with entropy coding. Each block is LZMA1
+from the LZMA SDK and carries **kaitz's LZMA decoder in ZPAQL**, taken unchanged
+from [zpaqf](https://github.com/kaitz/zpaqf) (public domain), where it serves his
+`-m3`.
+
+- **Byte-identical to zpaqf's program.** Its body does not depend on block size
+  or level; only the `comp` line does: `ph=15` (probabilities, for lc=3 lp=0) and
+  `pm` = 2 × the dictionary, because the program keeps the whole output in M with
+  the compressed data behind it.
+- **The stream** is what that program reads: 5 bytes of LZMA properties, 4 bytes
+  of original size, then raw LZMA without an end marker.
+- **Size and speed:** about 300 bytes of bytecode; 13–36 MB/s in other tools with
+  the JIT, 0.8–2.3 MB/s without; 32 MB per thread for a 16 MB block.
+- **The shortcut needs the tag.** zpaqf's own `-m3` blocks carry the same program
+  and no zpaq-std tag, so recognising the bytecode is not enough: zpaq-std takes
+  the native path only when the block comment has `zpaqstd-ma2:`. Since pre27 this
+  applies to ZPAQLZ5 as well.
+
+Why not the other LZMA codecs, `-ma:lz` (lzip) and `-ma:flzma2` (LZMA2): the
+program reads raw LZMA1 with its 5-byte header, which neither container is.
+
+Why so few portable codecs: someone has to write the decoder in ZPAQL, small and
+fast enough, under a licence zpaq-std can ship. A brotli decoder in ZPAQL exists
+([zpaqlpy](https://github.com/pothos/zpaqlpy)) and works, but measured at about
+63 KB of bytecode and 1.6 MB/s, and it is GPL-3, which zpaq-std (MIT) cannot ship.
+The roadmap, codec by codec, is issue #2.
 
 ## Attribute-only updates and the stored hash
 

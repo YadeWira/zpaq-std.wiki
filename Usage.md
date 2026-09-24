@@ -76,7 +76,7 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**`-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f` and `-ma:lz6` extract in any zpaq.** Their blocks carry
+**`-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f`, `-ma:lz6` and `-ma:lzma` extract in any zpaq.** Their blocks carry
 their own decoder written in ZPAQL (see [[Internals]]). **Every other `-ma` codec
 only extracts in zpaq-std**: its payload is compressed by a codec no other zpaq
 has. Measured against the references:
@@ -84,7 +84,7 @@ has. Measured against the references:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m5` (native) | extracts correctly | extracts correctly |
-| `-ma:lz5` / `lz5hc` / `lz5f` / `lz6` | **extracts correctly** | **extracts correctly** |
+| `-ma:lz5` / `lz5hc` / `lz5f` / `lz6` / `lzma` | **extracts correctly** | **extracts correctly** |
 | any other `-ma:algo` | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 Other tools reject those blocks **by name** — `unknown post processing type` —
@@ -103,14 +103,14 @@ Since `v65.2k-pre21` the compatibility is **one-way**:
 | | |
 |---|---|
 | a newer zpaq-std reading older archives | **yes** |
-| an older zpaq-std reading newer `-ma` blocks | **no** — except `-ma:lz5` and `-ma:lz6`, which every version from pre20 on extracts |
+| an older zpaq-std reading newer `-ma` blocks | **no** — except `-ma:lz5`, `-ma:lz6` and `-ma:lzma`, which every version from pre20 on extracts |
 | an older zpaq-std reading newer **native** archives | **yes** — unchanged bytes |
 
 In a mixed or appended archive, an older version still recovers everything it
 could recover before, file by file. **Upgrade the machine that restores before
 the one that compresses.**
 
-**Use `-m0`…`-m5`, `-ma:lz5` or `-ma:lz6` if the archive has to be readable anywhere else.** `-ma:lz6` (level 0) is the low-CPU choice: about the CPU of lz4 with a smaller archive.
+**Use `-m0`…`-m5`, `-ma:lz5`, `-ma:lz6` or `-ma:lzma` if the archive has to be readable anywhere else.** `-ma:lz6` (level 0) is the low-CPU choice: about the CPU of lz4 with a smaller archive. `-ma:lzma` is the high-ratio one: LZMA-class archives that zpaq-std extracts fast.
 
 > **lz6 is experimental and subject to major changes.** What can change is lz6's
 > *encoder*: its ratio, speed and levels, so `-ma:lz6` may compress differently
