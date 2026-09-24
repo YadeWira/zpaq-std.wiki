@@ -119,6 +119,14 @@ from [zpaqf](https://github.com/kaitz/zpaqf) (public domain), where it serves hi
 - **ZPAQSNAPPY** (`-ma:snappy`): snappy's raw block decoded one byte at a time,
   with a 64 KB circular window (pm=16). 307 bytes of bytecode.
 
+- **ZPAQLZAV** (`-ma:lzav`, pre29): LZAV format 3, one byte at a time. Its offset
+  carry spans blocks: literal blocks add 2 low bits for the next offset, 2/3-byte
+  offsets carry 3/5 bits into the next, and a reference right after a literal
+  block with type 0 has no offset bytes (the offset is the carry). Offsets can
+  therefore reach back to the start of the block, so pm covers the whole block.
+  The block starts with the original size, because LZAV pads small streams with
+  zeros. 644 bytes of bytecode.
+
 Sizes are measured by compiling the program (`pz.hend - pz.hbegin`), not from
 zpaqd's listing, which does not give them.
 
