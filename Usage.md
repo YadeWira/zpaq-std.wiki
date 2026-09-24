@@ -76,7 +76,7 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**`-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f`, `-ma:lz6`, `-ma:lzma`, `-ma:flzma2`, `-ma:lz`, `-ma:snappy` and `-ma:lzav` extract in any zpaq.** They are named after the decoder their blocks carry: ZPAQLZ5, ZPAQLZMA, ZPAQFLZMA2, ZPAQLZIP, ZPAQSNAPPY, ZPAQLZAV. Their blocks carry
+**`-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f`, `-ma:lz6`, `-ma:lzma`, `-ma:flzma2`, `-ma:lz`, `-ma:snappy`, `-ma:lzav`, `-ma:deflate` and `-ma:hs` extract in any zpaq.** They are named after the decoder their blocks carry: ZPAQLZ5, ZPAQLZMA, ZPAQFLZMA2, ZPAQLZIP, ZPAQSNAPPY, ZPAQLZAV, ZPAQDEFLATE, ZPAQHS. Their blocks carry
 their own decoder written in ZPAQL (see [[Internals]]). **Every other `-ma` codec
 only extracts in zpaq-std**: its payload is compressed by a codec no other zpaq
 has. Measured against the references:
@@ -84,7 +84,7 @@ has. Measured against the references:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m5` (native) | extracts correctly | extracts correctly |
-| `lz5` `lz5hc` `lz5f` `lz6` `lzma` `flzma2` `lz` `snappy` `lzav` | **extracts correctly** | **extracts correctly** |
+| `lz5` `lz5hc` `lz5f` `lz6` `lzma` `flzma2` `lz` `snappy` `lzav` `deflate` `hs` | **extracts correctly** | **extracts correctly** |
 | any other `-ma:algo` | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 Other tools reject those blocks **by name** — `unknown post processing type` —
