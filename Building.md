@@ -29,6 +29,7 @@ compressors/
 ├── zpaqlzfse/    ZPAQLZFSE, and gen.py that generates it
 ├── zpaqbrotli/   ZPAQBROTLI, and gen.py that generates it
 ├── zpaqbzip3/    ZPAQBZIP3, and gen.py that generates it
+├── zpaqlzham/    ZPAQLZHAM, gen.py that generates it, and ref.py (Python reference)
 ├── lizard/      10 src + 26 h
 ├── bzip2/        7 src +  2 h
 ├── bzip3/        1 src +  4 h

@@ -1,6 +1,6 @@
 # Portable codecs
 
-**20 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+**21 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
 can carry its own decompressor as a ZPAQL program (the post-processor), and every
 zpaq that follows the specification runs it without knowing what algorithm it is —
 that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each
@@ -13,8 +13,8 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli | **extracts correctly** | **extracts correctly** |
-| `-ma` with bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh | **extracts correctly** | **extracts correctly** |
+| `-ma` with bsc, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The non-portable blocks carry a **post-processing type that no zpaq knows**, so
 other tools reject them by name (`unknown post processing type`) instead of failing
@@ -52,6 +52,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lizard` 30–49 | **ZPAQLIZARDH** | the same + Huff0 (zstd's Huffman), zpaq-std | 3,651 B | 42–102 / 3–8.5 MB/s | block + compressed + 512 KB |
 | `-ma:bzip3` | **ZPAQBZIP3** | bzip3 (libbz3 1.5.4), zpaq-std | 2,272 B | ~5 / ~0.2 MB/s | compressed + 2.3 MB + 8 MB (H) |
 | `-ma:brotli` | **ZPAQBROTLI** | brotli (RFC 7932), zpaq-std, from the specification | 9,535 B | 40–44 / 2.3–2.5 MB/s | 126 KB prefix + compressed + output |
+| `-ma:lzh` | **ZPAQLZHAM** | LZHAM 1.0 (1 MB dictionary), zpaq-std | ~23.7 KB | 5–50 / 0.4–4 MB/s | compressed + output + 512 KB (H) |
 
 `lz6` will get its own name when it stops being experimental.
 
@@ -243,9 +244,20 @@ Archives written by older versions with these codecs (non-portable, the
   7.15 on 77 streams (26 inputs × levels 1, 5 and 9; 12 MB at level 1 is 120
   blocks); pre20 to pre37, zpaqfranz and zpaq 7.15 extract it identically.
 
-The three that stay non-portable (bsc, lzh, ppmd) are heavier: bsc's QLFC and sort
-transform, LZHAM's adaptive Huffman and many models, and PPMd's exact model and
-allocator.
+- **ZPAQLZHAM** (`-ma:lzh`, since 65.4m-pre40): LZHAM's LZ layer (12 states, four
+  rep distances, delta literals after a match), its binary arithmetic coder, and
+  134 quasi-adaptive Huffman tables that rebuild themselves every few hundred
+  symbols. The decoder rebuilds them exactly as the encoder did: the same stable
+  radix sort by frequency, polar codes (levels 1-3) or Moffat-Katajainen Huffman
+  lengths (level 4), the same LHArc-style length limit and rescaling. A Python
+  reference decoder (`ref.py`, next to `gen.py`) was checked against LZHAM first,
+  and the ZPAQL against both. The biggest program (the table rebuild is written
+  out at each of its call sites), and fast on text (~50 MB/s with the JIT), slower
+  on binaries (~5). Verified with zpaq 7.15 on 240 streams (61 inputs × levels
+  1-4); pre20 to pre39, zpaqfranz and zpaq 7.15 extract it identically.
+
+The two that stay non-portable (bsc, ppmd) are heavier: bsc's QLFC and sort
+transform, and PPMd's exact model and allocator.
 
 
 ## Upgrading
@@ -256,7 +268,7 @@ non-portable codecs the compatibility is one-way, and it is the useful direction
 | | |
 |---|---|
 | new version reading old archives | **yes** — verified over pre9…pre20 × 7 codecs, plus native |
-| old version reading new `-ma` blocks | no — **except the portable codecs** (all but bsc, lzh and ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
+| old version reading new `-ma` blocks | no — **except the portable codecs** (all but bsc and ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
 | old version reading new **native** archives | **yes** — those bytes are unchanged |
 
 In a mixed or appended archive an old version still recovers everything it could
