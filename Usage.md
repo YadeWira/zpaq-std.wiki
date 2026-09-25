@@ -76,50 +76,15 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**`-ma:lz4`, `-ma:lz4hc`, `-ma:lz4f`, `-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f`, `-ma:lz6`, `-ma:lzma`, `-ma:flzma2`, `-ma:lz`, `-ma:snappy`, `-ma:lzav`, `-ma:deflate`, `-ma:hs`, `-ma:lizard` (all levels, 10–49), `-ma:bzip2`, `-ma:zstd` and `-ma:lzfse` extract in any zpaq.** They are named after the decoder their blocks carry: ZPAQLZ5, ZPAQLZMA, ZPAQFLZMA2, ZPAQLZIP, ZPAQSNAPPY, ZPAQDEFLATE, ZPAQHS, ZPAQLIZARD (levels 10–29) ZPAQLIZARDH (30–49, since `v65.3y-pre34`) ZPAQBZIP2 (since `v65.3y-pre35`), ZPAQZSTD and ZPAQLZFSE (since `v65.3y-pre36`). Since `v65.3y-pre32`, `-ma:lz4` and `-ma:lzav` are **another way of writing zpaqfranz's `-m6` and `-m7`**: the very same blocks, with zpaqfranz's own decoder (`-ma:lz4:1…4` = `-m6aN`, `-ma:lz4:5…12` and `-ma:lz4hc:N` = `-m6hN`, `-ma:lz4f:N` = `-m6aN`, `-ma:lzav:0` = `-m7`, `-ma:lzav` = `-m7h`). `-turbo` (from 65.3) works with every `-ma` codec since `v65.3y-pre33`, writing the same archive as without it. Their blocks carry
-their own decoder written in ZPAQL (see [[Internals]]). **Every other `-ma` codec
-only extracts in zpaq-std**: its payload is compressed by a codec no other zpaq
-has. Measured against the references:
+**19 of the 23 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
+zpaqfranz, and zpaq-std from pre20 on): everything except `bzip3`, `bsc`, `lzh` and
+`ppmd`, which only extract in zpaq-std. `-ma:lz4*` and `-ma:lzav` are zpaqfranz's
+`-m6` and `-m7`; `-turbo` works with every `-ma` codec. The details are on
+[[Portable codecs|Portable-codecs]].
 
-| method | zpaq 7.15 | zpaqfranz |
-|---|---|---|
-| `-m0` … `-m5` (native) | extracts correctly | extracts correctly |
-| `lz5` `lz5hc` `lz5f` `lz6` `lzma` `flzma2` `lz` `snappy` `lzav` `deflate` `hs` `lizard` `bzip2` `zstd` `lzfse` | **extracts correctly** | **extracts correctly** |
-| any other `-ma:algo` | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
-
-Other tools reject those blocks **by name** — `unknown post processing type` —
-instead of failing on a hash, still **list** the archive correctly, and in a
-mixed archive still recover the **native** files. Nothing wrong is ever written
-to disk. zpaq-std prints a warning (`00596!`) whenever it creates such an
-archive.
-
-The tag is placed only on blocks that really carry external payload: if `-ma`
-does not help on some data, those blocks stay native and portable.
-
-### Upgrading between zpaq-std versions
-
-Since `v65.2k-pre21` the compatibility is **one-way**:
-
-| | |
-|---|---|
-| a newer zpaq-std reading older archives | **yes** |
-| an older zpaq-std reading newer `-ma` blocks | **no** — except the portable codecs, which every version from pre20 on extracts |
-| an older zpaq-std reading newer **native** archives | **yes** — unchanged bytes |
-
-In a mixed or appended archive, an older version still recovers everything it
-could recover before, file by file. **Upgrade the machine that restores before
-the one that compresses.**
-
-**Use `-m0`…`-m5` or a portable `-ma` codec if the archive has to be readable anywhere else.** `-ma:lz6` (level 0) is the low-CPU choice: about the CPU of lz4 with a smaller archive. `-ma:lzma` is the high-ratio one: LZMA-class archives that zpaq-std extracts fast.
-
-> **lz6 is experimental and subject to major changes.** What can change is lz6's
-> *encoder*: its ratio, speed and levels, so `-ma:lz6` may compress differently
-> from one zpaq-std release to the next, and its levels may be renumbered. What
-> cannot change is the *block format* `-ma:lz6` writes, which lz6 froze as its
-> portable profile: every archive already written carries its own decoder and
-> stays readable, by zpaq-std and by any other zpaq. Any future lz6 format would
-> get a new name, never this one.
-
+**Upgrading:** new versions read every older archive; old versions read the
+portable codecs and native blocks, but not the newer non-portable ones — upgrade
+the machine that RESTORES first.
 
 ## 32-bit note
 

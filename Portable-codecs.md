@@ -1,0 +1,256 @@
+# Portable codecs
+
+**19 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+can carry its own decompressor as a ZPAQL program (the post-processor), and every
+zpaq that follows the specification runs it without knowing what algorithm it is —
+that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each
+codec, and recognises its own programs byte for byte to decode natively instead,
+at full speed (only for blocks tagged `zpaqstd-ma2:`: zpaqf's `-m3` carries the very
+same LZMA program and still runs it).
+
+Measured against the two reference implementations:
+
+| method | zpaq 7.15 | zpaqfranz |
+|---|---|---|
+| `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, zstd, lzfse, brotli | **extracts correctly** | **extracts correctly** |
+| `-ma` with bzip3, bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
+
+The non-portable blocks carry a **post-processing type that no zpaq knows**, so
+other tools reject them by name (`unknown post processing type`) instead of failing
+on a hash like a corrupt archive; they still list the archive and, in a mixed
+archive, recover the native files. Nothing wrong is ever written to disk.
+zpaq-std warns (`00596!`) when it writes them.
+
+## The portable codecs, by name
+
+Since 65.3y-pre32, **`-ma:lz4` and `-ma:lzav` are another way of writing zpaqfranz's
+`-m6` and `-m7`**: the block is byte for byte the same, with zpaqfranz's own ZPAQL
+decoder inside, so zpaqfranz and zpaq-std decode each other's natively.
+`-ma:lz4:1…4` = `-m6aN`, `-ma:lz4:5…12` and `-ma:lz4hc:N` = `-m6hN`,
+`-ma:lz4f:N` = `-m6aN`, `-ma:lzav:0` = `-m7`, `-ma:lzav` = `-m7h`.
+
+Each portable codec is named after the ZPAQL decoder its blocks carry. The
+switch stays the same; the name is what the block holds.
+
+| switch | name | decoder in the block | bytecode | in other tools (JIT / no JIT) | memory per thread |
+|---|---|---|---|---|---|
+| `-ma:lz5` / `lz5hc` / `lz5f` | **ZPAQLZ5** | LZ5 v1.5 block, zpaq-std | 433 B | 62–103 / 11 MB/s | 4 MB |
+| `-ma:lz6` | uses ZPAQLZ5 | the same program (lz6 writes LZ5's block format) | 433 B | same | 4 MB |
+| `-ma:lzma` | **ZPAQLZMA** | LZMA1, **kaitz** (zpaqf) | 1,998 B | 13–36 / 0.8–2.3 MB/s | 2 × dictionary |
+| `-ma:lz` | **ZPAQLZIP** | the same ZPAQLZMA program (lzip's LZMA1, re-wrapped) | 1,998 B | same | 2 × dictionary |
+| `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
+| `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
+| `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
+| `-ma:lzav` | **= `-m7`** | LZAV format 3, zpaqfranz 65.3 | — | — | the block |
+| `-ma:deflate` | **ZPAQDEFLATE** | raw DEFLATE, zpaq-std (puff's method) | 2,898 B | 35–54 / 2.1–2.7 MB/s | block + compressed |
+| `-ma:hs` | **ZPAQHS** | heatshrink, zpaq-std | 265 B | ~64 / 5.8 MB/s | 2–16 KB |
+| `-ma:lizard` 10–29 | **ZPAQLIZARD** | Lizard fastLZ4 + LIZv1, zpaq-std | 1,210 B | 70–95 / 10–12 MB/s | block + compressed |
+| `-ma:bzip2` | **ZPAQBZIP2** | bzip2 (libbzip2 1.0.8), zpaq-std | 1,964 B | ~17 / ~1 MB/s | compressed + 4 MB (H) |
+| `-ma:zstd` | **ZPAQZSTD** | zstd (RFC 8878), zpaq-std; Huff0 and FSE from ZPAQLIZARDH | 7,505 B | 47–70 / 3.5–4 MB/s | compressed + 128 KB + output |
+| `-ma:lzfse` | **ZPAQLZFSE** | lzfse (FSE + LZVN), zpaq-std | 4,931 B | ~48 / ~3.5 MB/s | compressed + 64 KB + output |
+| `-ma:lizard` 30–49 | **ZPAQLIZARDH** | the same + Huff0 (zstd's Huffman), zpaq-std | 3,651 B | 42–102 / 3–8.5 MB/s | block + compressed + 512 KB |
+| `-ma:brotli` | **ZPAQBROTLI** | brotli (RFC 7932), zpaq-std, from the specification | 9,535 B | 40–44 / 2.3–2.5 MB/s | 126 KB prefix + compressed + output |
+
+`lz6` will get its own name when it stops being experimental.
+
+## ZPAQLZ5: an `-ma` codec any zpaq can extract
+
+A zpaq block can carry its own decompressor as a ZPAQL program (the
+post-processor), and any zpaq that follows the specification runs it without
+knowing what algorithm it is — that is how zpaq's own `-m1`/`-m2` work. ZPAQLZ5 is
+an LZ5 block decoder written in ZPAQL, and every `-ma:lz5` block carries it:
+
+| | |
+|---|---|
+| decoder size | about **430 bytes** per block |
+| decode speed in other tools | **62–103 MB/s** with the ZPAQL JIT, **11 MB/s** without |
+| zpaq-std itself | recognises its own decoder byte for byte and decodes LZ5 **natively** |
+| older zpaq-std versions (pre20 on) | run the ZPAQL, so they extract these archives too |
+
+One decoder serves all four switches, because `lz5`, `lz5hc`, `lz5f` and `lz6`
+write the same block format: lz6's block format is LZ5 v1.5's, frozen by lz6 as its
+portable profile. `-ma:lz6` caps its window at 4 MB, so a foreign zpaq needs 4 MB
+per thread, not 16.
+
+> **lz6 is experimental and subject to major changes.** What can change is lz6's
+> *encoder*: its ratio, speed and levels, so `-ma:lz6` may compress differently
+> from one zpaq-std release to the next, and its levels may be renumbered. What
+> cannot change is the *block format* `-ma:lz6` writes, which lz6 froze as its
+> portable profile: every archive already written carries its own decoder and
+> stays readable, by zpaq-std and by any other zpaq. Any future lz6 format would
+> get a new name, never this one.
+
+Measured on 19.9 MB (text, binary, 3 MB of random data), one thread:
+
+| method | archive | CPU | opens in zpaq 7.15 |
+|---|---|---|---|
+| `-m1` | 8.47 MB | 1.11 s | yes |
+| `-ma:lz4f` | 13.96 MB | 0.26 s | no |
+| `-ma:lz5f` | 10.52 MB | 0.31 s | yes |
+| **`-ma:lz6`** (0, fast) | **10.22 MB** | **0.31 s** | **yes** |
+| `-ma:lz6:9` | 9.09 MB | 1.09 s | yes |
+| `-ma:lz6:15` | 8.34 MB | 5.70 s | yes |
+
+The decoder is frozen: every archive already written carries its own copy, and
+zpaq-std recognises it byte for byte.
+
+## ZPAQLZMA: LZMA that any zpaq can extract
+
+`-ma:lzma` compresses each block with the LZMA SDK and carries **kaitz's LZMA
+decoder written in ZPAQL**, taken unchanged from his
+[zpaqf](https://github.com/kaitz/zpaqf) (public domain), where it serves his own
+`-m3`. zpaq 7.15 and zpaqfranz extract these archives byte for byte.
+
+| | |
+|---|---|
+| decoder size | about **2 KB** per block (1,998 bytes) |
+| decode speed in other tools | **13–36 MB/s** with the ZPAQL JIT, **0.8–2.3 MB/s** without |
+| memory in other tools | 2 × the dictionary, per thread: **32 MB** for a 16 MB block |
+| zpaq-std itself | recognises the decoder byte for byte and decodes LZMA **natively** |
+| older zpaq-std versions (pre20 on) | run the ZPAQL, so they extract these archives too |
+
+What it adds is the combination: LZMA's ratio **and** fast extraction, readable
+anywhere. `-m3` compresses about as well but extracts as slowly as it compresses;
+`lz6` extracts faster but compresses much less. Measured (extraction in zpaq-std,
+one thread; for the zpaqf row, zpaq 7.15 running the ZPAQL):
+
+| data | `-ma:lzma` (zpaqf's LZMA) | `-m3` | `-ma:lz6:15` |
+|---|---|---|---|
+| dickens, 10.2 MB text | 2.84 MB, x 0.37 s | 2.30 MB, x 2.5 s | 3.76 MB, x 0.11 s |
+| samba, 21.6 MB binary | 3.93 MB, x 0.54 s | 4.05 MB, x 5.0 s | 4.92 MB, x 0.17 s |
+
+zpaq-std only takes the native shortcut for blocks tagged as its own
+(`zpaqstd-ma2:`): zpaqf's `-m3` blocks carry the very same program, and zpaq-std
+still runs it for them, exactly as before.
+
+## The others
+
+- **ZPAQFLZMA2** (`-ma:flzma2`): fast-lzma2 writes LZMA2 — LZMA cut into chunks
+  of up to 2 MB, each with its own header, which can restart the decoder, change
+  properties, reset the dictionary or be stored uncompressed. No LZMA2 decoder in
+  ZPAQL existed, so zpaq-std wrote one on top of kaitz's LZMA1 decoder: his
+  per-symbol loop is kept verbatim, and a chunk walker goes around it. Verified
+  with zpaq 7.15 on 80 fast-lzma2 streams (8 inputs × levels 1–10, every chunk
+  type).
+- **ZPAQLZIP** (`-ma:lz`): an lzip member is plain LZMA1 (lc=3 lp=0 pb=2) between
+  a 6-byte header and a 20-byte trailer. zpaq-std keeps only the LZMA inside,
+  with the header ZPAQLZMA reads, so **the very same program** extracts it; its
+  blocks are tagged like `-ma:lzma` blocks (with `:lzip` at the end), which is
+  what lets pre27 — the first version that knows ZPAQLZMA — read them too.
+- **ZPAQSNAPPY** (`-ma:snappy`): snappy's raw block, decoded one byte at a time
+  with a 64 KB circular window (snappy never emits an offset of 64 KB or more).
+  Checked also on the cases snappy does not produce but the format allows
+  (4-byte offsets, 3- and 4-byte literal lengths).
+
+- **ZPAQLZAV** (`-ma:lzav`, pre29–pre31; since 65.3y-pre32 `-ma:lzav` writes
+  `-m7` instead, and these blocks still extract): LZAV's format 3, decoded one byte at a time. The
+  subtle part is its offset carry: literal blocks hold 2 bits of the *next*
+  reference's offset, 2- and 3-byte offsets hold more in their high bits, and a
+  reference right after a literal block may carry no offset bytes at all — its
+  offset is the carry alone. That lets offsets reach far beyond LZAV's nominal 2 MB
+  window, but never before the start of the block, so the window covers the whole
+  block. The block also holds the original size: LZAV pads small streams with
+  zeros, and the size is what stops the decoder.
+
+- **ZPAQDEFLATE** (`-ma:deflate`): the first portable codec with Huffman coding
+  written for zpaq-std. Canonical Huffman decoded one bit at a time from
+  per-length counts, the method of Mark Adler's puff.c, rewritten in ZPAQL;
+  stored, fixed and dynamic blocks. ZPAQL has no subroutines, so the program is
+  generated (compressors/zpaqdeflate/gen.py): bit reading, symbol decoding and
+  table building are macros expanded in place. Verified with zpaq 7.15 on 143
+  libdeflate streams (11 inputs × levels 0–12, all three block types).
+- **ZPAQHS** (`-ma:hs`): heatshrink's bit stream, one byte at a time. The window
+  is the circular M with pm = the window bits, which starts zeroed like
+  heatshrink's own buffer.
+
+- **ZPAQLIZARD** (`-ma:lizard`, levels 10–29): Lizard keeps five streams per
+  block (lengths, 16- and 24-bit offsets, tokens, literals), so the block is kept
+  in M and decoded at the end, in its two modes — fastLZ4 (10–19) and LIZv1
+  (20–29, with repeated offsets). Verified with zpaq 7.15 on 110 Lizard streams.
+- **ZPAQLIZARDH** (`-ma:lizard`, levels 30–49): the same two modes (30–39
+  fastLZ4, 40–49 LIZv1), with the token, literal and offset streams coded by
+  Huff0 — the Huffman coder of zstd 1.4 that Lizard embeds: code weights coded
+  with FSE (or raw, 4 bits each), four bit streams read backwards, or one
+  repeated byte. Each Huffman stream is decoded into M behind the compressed
+  data, then the ZPAQLIZARD loop runs; the four streams go through one loop, so
+  the Huff0 decoder is in the program once. Its own program, so levels 10–29
+  keep writing exactly what they did. Verified with zpaq 7.15 on 1,402 Lizard
+  streams (35 inputs × levels 10–49, plus hand-made RLE streams also checked
+  against Lizard's own decoder); pre20 to pre33, zpaqfranz and zpaq 7.15 extract
+  levels 30–49 identically.
+- **ZPAQBZIP2** (`-ma:bzip2`): the whole bzip2 stream, as libbzip2 writes it.
+  bzip2 blocks are not byte-aligned, so the stream is kept in M and decoded at
+  the end: the byte map, the selectors (unary + MTF), the code lengths (deltas),
+  canonical Huffman one bit at a time (the ZPAQDEFLATE method), MTF and
+  RUNA/RUNB, the inverse BWT with a 32-bit `tt[]` in H (libbzip2's fast mode:
+  byte below, pointer above), and the final run-length step; the output goes out
+  directly. It needs 4 MB of H in the reader (a 900 KB block). The slowest of
+  the portable decoders for other tools (~17 MB/s with the JIT, ~1 MB/s
+  without); zpaq-std decodes natively. Verified with zpaq 7.15 on 198 streams
+  (22 inputs × levels 1–9), on concatenated streams and on 12 MB at levels 1, 5
+  and 9; pre20 to pre34, zpaqfranz and zpaq 7.15 extract it identically.
+- **ZPAQZSTD** (`-ma:zstd`): the zstd frame as `ZSTD_compress` writes it, kept in
+  M and decoded at the end, with the whole output in M behind it (matches look
+  back into it). Raw, RLE and compressed blocks; raw, RLE, Huffman and treeless
+  literals with 1 or 4 streams; sequences with predefined, RLE, transmitted and
+  repeated FSE tables; the three repeat offsets. The literals' Huff0 and the FSE
+  table reader and builder are ZPAQLIZARDH's own (`compressors/zpaqlizard/huff0.py`,
+  split into pieces so both programs share them; ZPAQLIZARDH still comes out byte
+  for byte). The largest portable decoder (7,505 bytes, most of it the constant
+  tables) and one of the fastest (47–70 MB/s with the JIT). Also handles several
+  frames, skippable frames and the checksum. Verified with zpaq 7.15 on 506
+  frames (23 inputs × levels 1–22); pre20 to pre35 extract it identically.
+- **ZPAQLZFSE** (`-ma:lzfse`): lzfse's own FSE is not zstd's — every symbol gets
+  a contiguous run of states, and the L/M/D "value" decoders read the state bits
+  and the extra bits in one pull — so it is a decoder of its own: the bit-packed
+  block header, the frequency tables with lzfse's fixed prefix code, literals
+  from four interleaved states, L/M/D with D = 0 repeating the last distance, and
+  LZVN, which lzfse writes for inputs under 4 KB (every opcode class). Verified
+  with zpaq 7.15 on 37 streams (including cuts around the 4 KB threshold, random
+  data and 12 MB); pre20 to pre35 extract it identically.
+- **ZPAQBROTLI** (`-ma:brotli`, since 65.3y-pre37): written for zpaq-std from the
+  specification, RFC 7932 — it does not derive from zpaqlpy's GPL-3 decoder. brotli
+  reads prefix codes in many places, and ZPAQL has no subroutines, so the program is
+  a **state machine**: one loop, where "calling" the prefix-code reader means saving
+  the state to return to; symbols, literals, copies and dictionary words stay inline.
+  Every meta-block type, simple and complex prefix codes, block switching, context
+  maps with RLE and inverse move-to-front, the four literal context modes,
+  NPOSTFIX/NDIRECT, the distance ring buffer, and static-dictionary words with all
+  121 transforms. The block carries a **fixed 126 KB data prefix** before the stream
+  (the 122 KB static dictionary, the context table, the transforms and constant
+  tables), which zpaq-std builds from libbrotli itself; when that prefix would eat
+  the gain (blocks under ~130 KB) the block stays native instead, still portable.
+  9,535 bytes of bytecode and 40–44 MB/s with the JIT — against zpaqlpy's 63 KB and
+  1.6 MB/s. Verified with zpaq 7.15 on 182 streams (22 inputs × qualities 0–11, 38
+  more texts, windows 10–24) and on hand-made streams for the transforms the
+  encoder never writes, also checked with libbrotli's decoder; pre20 to pre35,
+  zpaqfranz and zpaq 7.15 extract it identically.
+
+Archives written by older versions with these codecs (non-portable, the
+`zpaqstd-ma:` tag) still extract: zpaq-std keeps both readers.
+
+The four that stay non-portable (bzip3, bsc, lzh, ppmd) are context-modeling
+codecs: a ZPAQL decoder would be enormous and very slow. The roadmap was issue #2.
+
+
+## Upgrading
+
+The tag is not understood by **older zpaq-std versions either**. For the
+non-portable codecs the compatibility is one-way, and it is the useful direction:
+
+| | |
+|---|---|
+| new version reading old archives | **yes** — verified over pre9…pre20 × 7 codecs, plus native |
+| old version reading new `-ma` blocks | no — **except the portable codecs** (all but bzip3, bsc, lzh and ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
+| old version reading new **native** archives | **yes** — those bytes are unchanged |
+
+In a mixed or appended archive an old version still recovers everything it could
+recover before, file by file; it fails only on the new `-ma` blocks. Still, the
+rule when upgrading is simple: **upgrade the machine that RESTORES before the one
+that compresses.**
+
+**Use `-m0`…`-m7` or a portable `-ma` codec if the archive has to be readable anywhere else.** Raised as
+issue #1 by kaitz, and the report is correct on the substance (the header,
+however, is unchanged — it is byte-for-byte a standard zpaq header).
+

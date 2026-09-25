@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Usage]]
+- [[Portable codecs|Portable-codecs]]
 - [[Building]]
 - [[Internals]]
 - [[Removed features|ytool-Precompressor]]

@@ -1,7 +1,8 @@
 # zpaq-std wiki
 
 **zpaq-std** — a deduplicated, versioned, append-only archiver maintained as a
-C++ program with **17 bundled compression libraries** (21 `-ma` switches) and
+C++ program with **17 bundled compression libraries** (23 `-ma` switches, 19 of them
+opening in any zpaq) and
 **zero system dependencies**: every flag works with nothing installed on the host.
 
 A personal fork by [YadeWira](https://github.com/YadeWira), based on Franco
@@ -18,6 +19,8 @@ was actually added.
 
 - **[[Usage]]** — commands (`a` / `x` / `l` / `t`), core flags, the `-ma:`
   external compressors, and **what `-ma` costs in portability**.
+- **[[Portable codecs|Portable-codecs]]** — the ZPAQL decoders that let 19 of the
+  23 `-ma` switches open in any zpaq: how each works, its size, speed and tests.
 - **[[Building]]** — Linux and Windows (x64/x86) builds, Makefile targets, the
   optional `mount` switch, and the release procedure.
 - **[[Internals]]** — how an `-ma` block is stored and tagged, and what happens

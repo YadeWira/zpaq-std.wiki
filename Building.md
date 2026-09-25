@@ -8,6 +8,40 @@ The `Makefile` drives everything; there is nothing to install for the codecs.
 its own `restrict` fallback); gcc 14 and the mingw cross compilers used for the
 releases all report `__STDC_VERSION__ 201710L`.
 
+## What is bundled
+
+Every `-ma` library lives in `compressors/` (LZ4 and LZAV are the ones zpaqfranz
+embeds), together with the ZPAQL decoders and the `gen.py` scripts that generate
+them. Nothing is linked from the system:
+
+```
+compressors/
+├── zstd/         1 src +  2 h   (amalgamated)
+├── fl2/         13 src + 22 h   (fast-lzma2)
+├── lz5/          2 src +  4 h
+├── lz6/          2 src +  4 h   (YadeWira, BSD-2; frozen, see VERSION)
+├── lzmasdk/      7 src + 14 h   (LZMA SDK 26.03, public domain)
+├── zpaqlzma/     ZPAQL decoders: kaitz's LZMA1 and ZPAQFLZMA2 (public domain)
+├── zpaqdeflate/  ZPAQDEFLATE, and gen.py that generates it
+├── zpaqlizard/   ZPAQLIZARD and ZPAQLIZARDH, and gen.py (+ huff0.py) that generates them
+├── zpaqbzip2/    ZPAQBZIP2, and gen.py that generates it
+├── zpaqzstd/     ZPAQZSTD, and gen.py (uses ../zpaqlizard/huff0.py)
+├── zpaqlzfse/    ZPAQLZFSE, and gen.py that generates it
+├── zpaqbrotli/   ZPAQBROTLI, and gen.py that generates it
+├── lizard/      10 src + 26 h
+├── bzip2/        7 src +  2 h
+├── bzip3/        1 src +  4 h
+├── brotli/      35 src + 71 h   (enc+dec+common)
+├── snappy/       4 src +  6 h   (Google, BSD-3; .cc)
+├── libdeflate/  11 src + 28 h   (ebiggers, MIT)
+├── lzlib/        7 src +  7 h   (lzip, BSD-2)
+├── hs/           3 src +  5 h   (+ hs_wrapper.c glue)
+├── lzfse/        7 src +  7 h   (+lzvn helpers)
+├── bsc/         12 src + 15 h   (+libsais)
+├── lzham/       20 src + 29 h   (richgel999)
+└── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
+```
+
 ## Native (Linux)
 
 ```bash
