@@ -76,7 +76,7 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**`-ma:lz4`, `-ma:lz4hc`, `-ma:lz4f`, `-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f`, `-ma:lz6`, `-ma:lzma`, `-ma:flzma2`, `-ma:lz`, `-ma:snappy`, `-ma:lzav`, `-ma:deflate`, `-ma:hs`, `-ma:lizard` (all levels, 10–49) and `-ma:bzip2` extract in any zpaq.** They are named after the decoder their blocks carry: ZPAQLZ5, ZPAQLZMA, ZPAQFLZMA2, ZPAQLZIP, ZPAQSNAPPY, ZPAQDEFLATE, ZPAQHS, ZPAQLIZARD (levels 10–29) ZPAQLIZARDH (30–49, since `v65.3y-pre34`) and ZPAQBZIP2 (since `v65.3y-pre35`). Since `v65.3y-pre32`, `-ma:lz4` and `-ma:lzav` are **another way of writing zpaqfranz's `-m6` and `-m7`**: the very same blocks, with zpaqfranz's own decoder (`-ma:lz4:1…4` = `-m6aN`, `-ma:lz4:5…12` and `-ma:lz4hc:N` = `-m6hN`, `-ma:lz4f:N` = `-m6aN`, `-ma:lzav:0` = `-m7`, `-ma:lzav` = `-m7h`). `-turbo` (from 65.3) works with every `-ma` codec since `v65.3y-pre33`, writing the same archive as without it. Their blocks carry
+**`-ma:lz4`, `-ma:lz4hc`, `-ma:lz4f`, `-ma:lz5`, `-ma:lz5hc`, `-ma:lz5f`, `-ma:lz6`, `-ma:lzma`, `-ma:flzma2`, `-ma:lz`, `-ma:snappy`, `-ma:lzav`, `-ma:deflate`, `-ma:hs`, `-ma:lizard` (all levels, 10–49), `-ma:bzip2`, `-ma:zstd` and `-ma:lzfse` extract in any zpaq.** They are named after the decoder their blocks carry: ZPAQLZ5, ZPAQLZMA, ZPAQFLZMA2, ZPAQLZIP, ZPAQSNAPPY, ZPAQDEFLATE, ZPAQHS, ZPAQLIZARD (levels 10–29) ZPAQLIZARDH (30–49, since `v65.3y-pre34`) ZPAQBZIP2 (since `v65.3y-pre35`), ZPAQZSTD and ZPAQLZFSE (since `v65.3y-pre36`). Since `v65.3y-pre32`, `-ma:lz4` and `-ma:lzav` are **another way of writing zpaqfranz's `-m6` and `-m7`**: the very same blocks, with zpaqfranz's own decoder (`-ma:lz4:1…4` = `-m6aN`, `-ma:lz4:5…12` and `-ma:lz4hc:N` = `-m6hN`, `-ma:lz4f:N` = `-m6aN`, `-ma:lzav:0` = `-m7`, `-ma:lzav` = `-m7h`). `-turbo` (from 65.3) works with every `-ma` codec since `v65.3y-pre33`, writing the same archive as without it. Their blocks carry
 their own decoder written in ZPAQL (see [[Internals]]). **Every other `-ma` codec
 only extracts in zpaq-std**: its payload is compressed by a codec no other zpaq
 has. Measured against the references:
@@ -84,7 +84,7 @@ has. Measured against the references:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m5` (native) | extracts correctly | extracts correctly |
-| `lz5` `lz5hc` `lz5f` `lz6` `lzma` `flzma2` `lz` `snappy` `lzav` `deflate` `hs` `lizard` `bzip2` | **extracts correctly** | **extracts correctly** |
+| `lz5` `lz5hc` `lz5f` `lz6` `lzma` `flzma2` `lz` `snappy` `lzav` `deflate` `hs` `lizard` `bzip2` `zstd` `lzfse` | **extracts correctly** | **extracts correctly** |
 | any other `-ma:algo` | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 Other tools reject those blocks **by name** — `unknown post processing type` —
