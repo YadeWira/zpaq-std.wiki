@@ -1,6 +1,6 @@
 # Portable codecs
 
-**21 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+**22 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
 can carry its own decompressor as a ZPAQL program (the post-processor), and every
 zpaq that follows the specification runs it without knowing what algorithm it is —
 that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each
@@ -13,8 +13,8 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh | **extracts correctly** | **extracts correctly** |
-| `-ma` with bsc, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc | **extracts correctly** | **extracts correctly** |
+| `-ma` with ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The non-portable blocks carry a **post-processing type that no zpaq knows**, so
 other tools reject them by name (`unknown post processing type`) instead of failing
@@ -53,6 +53,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:bzip3` | **ZPAQBZIP3** | bzip3 (libbz3 1.5.4), zpaq-std | 2,272 B | ~5 / ~0.2 MB/s | compressed + 2.3 MB + 8 MB (H) |
 | `-ma:brotli` | **ZPAQBROTLI** | brotli (RFC 7932), zpaq-std, from the specification | 9,535 B | 40–44 / 2.3–2.5 MB/s | 126 KB prefix + compressed + output |
 | `-ma:lzh` | **ZPAQLZHAM** | LZHAM 1.0 (1 MB dictionary), zpaq-std | ~23.7 KB | 5–50 / 0.4–4 MB/s | compressed + output + 512 KB (H) |
+| `-ma:bsc` | **ZPAQBSC** | libbsc 3.3.12 (ST3–ST5 + static QLFC), zpaq-std | ~11.1 KB | 2–9 / 0.3–0.6 MB/s | 40 KB prefix + compressed + 2 × block (M), 4 MB + 4 × block (H) |
 
 `lz6` will get its own name when it stops being experimental.
 
@@ -256,8 +257,19 @@ Archives written by older versions with these codecs (non-portable, the
   on binaries (~5). Verified with zpaq 7.15 on 240 streams (61 inputs × levels
   1-4); pre20 to pre39, zpaqfranz and zpaq 7.15 extract it identically.
 
-The two that stay non-portable (bsc, ppmd) are heavier: bsc's QLFC and sort
-transform, and PPMd's exact model and allocator.
+- **ZPAQBSC** (`-ma:bsc`, since 65.4m-pre41): zpaq-std calls libbsc without LZP,
+  so a block is the sort transform (ST3, ST4 or ST5 by level) and the static QLFC
+  coder: a 32-bit range coder over 16-bit words, every bit predicted by a fixed mix
+  of three adaptive counters (by state, by symbol, static) whose signed `>> 12`
+  updates are reproduced with floor shifts, sub-block by sub-block; then libbsc's
+  inverse sort transform, generalised so it has no 2^23 limit. Every block carries
+  QLFC's two state tables as a fixed 40 KB data prefix, like brotli's dictionary.
+  Memory for other tools is about 12 bytes per byte of the block. Verified with zpaq
+  7.15 on 177 streams (59 inputs up to 17.5 MB, ST3/ST4/ST5); pre20 to pre40,
+  zpaqfranz and zpaq 7.15 extract it identically.
+
+The one that stays non-portable (ppmd) is the heaviest: PPMd's exact model and
+its memory allocator would have to be reproduced.
 
 
 ## Upgrading
@@ -268,7 +280,7 @@ non-portable codecs the compatibility is one-way, and it is the useful direction
 | | |
 |---|---|
 | new version reading old archives | **yes** — verified over pre9…pre20 × 7 codecs, plus native |
-| old version reading new `-ma` blocks | no — **except the portable codecs** (all but bsc and ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
+| old version reading new `-ma` blocks | no — **except the portable codecs** (all but ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
 | old version reading new **native** archives | **yes** — those bytes are unchanged |
 
 In a mixed or appended archive an old version still recovers everything it could

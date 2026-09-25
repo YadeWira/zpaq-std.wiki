@@ -30,6 +30,7 @@ compressors/
 ├── zpaqbrotli/   ZPAQBROTLI, and gen.py that generates it
 ├── zpaqbzip3/    ZPAQBZIP3, and gen.py that generates it
 ├── zpaqlzham/    ZPAQLZHAM, gen.py that generates it, and ref.py (Python reference)
+├── zpaqbsc/      ZPAQBSC and its data prefix, gen.py and ref.py
 ├── lizard/      10 src + 26 h
 ├── bzip2/        7 src +  2 h
 ├── bzip3/        1 src +  4 h
