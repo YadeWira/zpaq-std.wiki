@@ -7,7 +7,7 @@ opening in any zpaq) and
 
 A personal fork by [YadeWira](https://github.com/YadeWira), based on Franco
 Corbelli's [`zpaqfranz`](https://github.com/fcorbelli/zpaqfranz) — currently on
-its **65.3** release (65.3y) — derived in turn from Matt Mahoney's public-domain zpaq
+its **65.4** release (65.4m) — derived in turn from Matt Mahoney's public-domain zpaq
 7.15. Latest builds: **[Releases](https://github.com/YadeWira/zpaq-std/releases)**.
 
 Think of it as a single-file "Time Machine": every run only adds the deltas, so

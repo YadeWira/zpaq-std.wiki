@@ -256,13 +256,22 @@ non-portable codecs the compatibility is one-way, and it is the useful direction
 | | |
 |---|---|
 | new version reading old archives | **yes** — verified over pre9…pre20 × 7 codecs, plus native |
-| old version reading new `-ma` blocks | no — **except the portable codecs** (all but bzip3, bsc, lzh and ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
+| old version reading new `-ma` blocks | no — **except the portable codecs** (all but bsc, lzh and ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
 | old version reading new **native** archives | **yes** — those bytes are unchanged |
 
 In a mixed or appended archive an old version still recovers everything it could
 recover before, file by file; it fails only on the new `-ma` blocks. Still, the
 rule when upgrading is simple: **upgrade the machine that RESTORES before the one
 that compresses.**
+
+**Extracting with pre38 or older? Upgrade to 65.4m-pre39.** Up to pre38 the
+reader stopped reading an `-ma` block once it had the bytes of the fragments it
+needed. On a nearly incompressible block with thousands of small files the
+compressed stream is longer than that, so it was cut short and extraction failed
+with `31319 <codec> decompression failed` (flzma2, zstd, bzip2, lz5, lizard,
+lzh...). **The archives are fine**: pre39 extracts them, and so do zpaq 7.15 and
+zpaqfranz for the portable codecs, because they run the ZPAQL decoder. Nothing
+needs to be recompressed.
 
 **Use `-m0`…`-m7` or a portable `-ma` codec if the archive has to be readable anywhere else.** Raised as
 issue #1 by kaitz, and the report is correct on the substance (the header,
