@@ -1,6 +1,6 @@
 # Portable codecs
 
-**19 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+**20 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
 can carry its own decompressor as a ZPAQL program (the post-processor), and every
 zpaq that follows the specification runs it without knowing what algorithm it is —
 that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each
@@ -13,8 +13,8 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, zstd, lzfse, brotli | **extracts correctly** | **extracts correctly** |
-| `-ma` with bzip3, bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli | **extracts correctly** | **extracts correctly** |
+| `-ma` with bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The non-portable blocks carry a **post-processing type that no zpaq knows**, so
 other tools reject them by name (`unknown post processing type`) instead of failing
@@ -50,6 +50,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:zstd` | **ZPAQZSTD** | zstd (RFC 8878), zpaq-std; Huff0 and FSE from ZPAQLIZARDH | 7,505 B | 47–70 / 3.5–4 MB/s | compressed + 128 KB + output |
 | `-ma:lzfse` | **ZPAQLZFSE** | lzfse (FSE + LZVN), zpaq-std | 4,931 B | ~48 / ~3.5 MB/s | compressed + 64 KB + output |
 | `-ma:lizard` 30–49 | **ZPAQLIZARDH** | the same + Huff0 (zstd's Huffman), zpaq-std | 3,651 B | 42–102 / 3–8.5 MB/s | block + compressed + 512 KB |
+| `-ma:bzip3` | **ZPAQBZIP3** | bzip3 (libbz3 1.5.4), zpaq-std | 2,272 B | ~5 / ~0.2 MB/s | compressed + 2.3 MB + 8 MB (H) |
 | `-ma:brotli` | **ZPAQBROTLI** | brotli (RFC 7932), zpaq-std, from the specification | 9,535 B | 40–44 / 2.3–2.5 MB/s | 126 KB prefix + compressed + output |
 
 `lz6` will get its own name when it stops being experimental.
@@ -230,8 +231,21 @@ still runs it for them, exactly as before.
 Archives written by older versions with these codecs (non-portable, the
 `zpaqstd-ma:` tag) still extract: zpaq-std keeps both readers.
 
-The four that stay non-portable (bzip3, bsc, lzh, ppmd) are context-modeling
-codecs: a ZPAQL decoder would be enormous and very slow. The roadmap was issue #2.
+- **ZPAQBZIP3** (`-ma:bzip3`, since 65.3y-pre38): bzip3 is BWT plus a small
+  context-mixing coder — an order-0 table by bit context, an order-1 table by the
+  previous byte and an APM with interpolation, over a 32-bit arithmetic coder. Its
+  32×32→64 multiply is split so no partial product passes 32 bits (ZPAQL has only
+  32-bit registers), and the APM's shift of a negative number is floored the way C
+  does it. Then the inverse BWT (libsais' convention: the sentinel sits in the row
+  of the primary index), bzip3's LZP and its run-length step, block by block. The
+  slowest portable decoder for other tools (~5 MB/s with the JIT, ~0.2 without:
+  every bit goes through the model); zpaq-std decodes natively. Verified with zpaq
+  7.15 on 77 streams (26 inputs × levels 1, 5 and 9; 12 MB at level 1 is 120
+  blocks); pre20 to pre37, zpaqfranz and zpaq 7.15 extract it identically.
+
+The three that stay non-portable (bsc, lzh, ppmd) are heavier: bsc's QLFC and sort
+transform, LZHAM's adaptive Huffman and many models, and PPMd's exact model and
+allocator.
 
 
 ## Upgrading
