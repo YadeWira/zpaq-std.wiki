@@ -76,9 +76,8 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**22 of the 23 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
-zpaqfranz, and zpaq-std from pre20 on): everything except `ppmd`,
-which only extracts in zpaq-std. `-ma:lz4*` and `-ma:lzav` are zpaqfranz's
+**All 23 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
+zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` and `-ma:lzav` are zpaqfranz's
 `-m6` and `-m7`; `-turbo` works with every `-ma` codec. The details are on
 [[Portable codecs|Portable-codecs]].
 

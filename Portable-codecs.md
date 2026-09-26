@@ -1,6 +1,6 @@
 # Portable codecs
 
-**22 of the 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+**All 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
 can carry its own decompressor as a ZPAQL program (the post-processor), and every
 zpaq that follows the specification runs it without knowing what algorithm it is —
 that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each
@@ -13,8 +13,8 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc | **extracts correctly** | **extracts correctly** |
-| `-ma` with ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
+| `-ma` blocks written by zpaq-std before pre40–pre42 with bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The non-portable blocks carry a **post-processing type that no zpaq knows**, so
 other tools reject them by name (`unknown post processing type`) instead of failing
@@ -54,6 +54,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:brotli` | **ZPAQBROTLI** | brotli (RFC 7932), zpaq-std, from the specification | 9,535 B | 40–44 / 2.3–2.5 MB/s | 126 KB prefix + compressed + output |
 | `-ma:lzh` | **ZPAQLZHAM** | LZHAM 1.0 (1 MB dictionary), zpaq-std | ~23.7 KB | 5–50 / 0.4–4 MB/s | compressed + output + 512 KB (H) |
 | `-ma:bsc` | **ZPAQBSC** | libbsc 3.3.12 (ST3–ST5 + static QLFC), zpaq-std | ~11.1 KB | 2–9 / 0.3–0.6 MB/s | 40 KB prefix + compressed + 2 × block (M), 4 MB + 4 × block (H) |
+| `-ma:ppmd` | **ZPAQPPMD** | PPMd var.H (Ppmd7, 7-Zip SDK, 7z range coder), zpaq-std | ~9.1 KB | 0.6–3.5 / 0.1–0.2 MB/s | 64 MB model heap + compressed (M) |
 
 `lz6` will get its own name when it stops being experimental.
 
@@ -268,8 +269,19 @@ Archives written by older versions with these codecs (non-portable, the
   7.15 on 177 streams (59 inputs up to 17.5 MB, ST3/ST4/ST5); pre20 to pre40,
   zpaqfranz and zpaq 7.15 extract it identically.
 
-The one that stays non-portable (ppmd) is the heaviest: PPMd's exact model and
-its memory allocator would have to be reproduced.
+- **ZPAQPPMD** (`-ma:ppmd`, since 65.4m-pre42): PPMd var.H as the 7-Zip SDK has it
+  (Ppmd7 with 7z's range coder). Its model lives in a heap and depends on the
+  allocator -- it compares heap offsets, glues free blocks and restarts when the
+  memory runs out -- so the decoder reproduces the SDK's 64 MB heap byte for byte:
+  12-byte units, free lists, GlueFreeBlocks, RestartModel. ZPAQL has no
+  subroutines, so each symbol is done in phases (decode, Rescale, then NextContext
+  or UpdateModel, with RestartModel as a flag for the next symbol) and every heavy
+  function appears once. A portable block starts with a 9-byte header (order, model
+  memory, original size: the 7z stream has none of them). Verified with zpaq 7.15 on
+  213 streams (orders 2-32, 64 MB and small memories that force restarts and
+  glueing); pre20 to pre41, zpaqfranz and zpaq 7.15 extract it identically.
+
+With ZPAQPPMD every `-ma` codec is portable.
 
 
 ## Upgrading
@@ -280,7 +292,7 @@ non-portable codecs the compatibility is one-way, and it is the useful direction
 | | |
 |---|---|
 | new version reading old archives | **yes** — verified over pre9…pre20 × 7 codecs, plus native |
-| old version reading new `-ma` blocks | no — **except the portable codecs** (all but ppmd), which every version from pre20 on extracts by running their ZPAQL decoder |
+| old version reading new `-ma` blocks | no — **except the portable codecs** (all of them), which every version from pre20 on extracts by running their ZPAQL decoder |
 | old version reading new **native** archives | **yes** — those bytes are unchanged |
 
 In a mixed or appended archive an old version still recovers everything it could
