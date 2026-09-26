@@ -36,7 +36,7 @@ switch stays the same; the name is what the block holds.
 | switch | name | decoder in the block | bytecode | in other tools (JIT / no JIT) | memory per thread |
 |---|---|---|---|---|---|
 | `-ma:lz5` / `lz5hc` / `lz5f` | **ZPAQLZ5** | LZ5 v1.5 block, zpaq-std | 433 B | 62–103 / 11 MB/s | 4 MB |
-| `-ma:lz6` | uses ZPAQLZ5 | the same program (lz6 writes LZ5's block format) | 433 B | same | 4 MB |
+| `-ma:lz6` | **ZPAQLZ6** | lz6's portable profile (LZ5 v1.5 blocks), its own program since 65.4m-pre43 (up to pre42: ZPAQLZ5) | 427 B | same | 4 MB |
 | `-ma:lzma` | **ZPAQLZMA** | LZMA1, **kaitz** (zpaqf) | 1,998 B | 13–36 / 0.8–2.3 MB/s | 2 × dictionary |
 | `-ma:lz` | **ZPAQLZIP** | the same ZPAQLZMA program (lzip's LZMA1, re-wrapped) | 1,998 B | same | 2 × dictionary |
 | `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
@@ -56,7 +56,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:bsc` | **ZPAQBSC** | libbsc 3.3.12 (ST3–ST5 + static QLFC), zpaq-std | ~11.1 KB | 2–9 / 0.3–0.6 MB/s | 40 KB prefix + compressed + 2 × block (M), 4 MB + 4 × block (H) |
 | `-ma:ppmd` | **ZPAQPPMD** | PPMd var.H (Ppmd7, 7-Zip SDK, 7z range coder), zpaq-std | ~9.1 KB | 0.6–3.5 / 0.1–0.2 MB/s | 64 MB model heap + compressed (M) |
 
-`lz6` will get its own name when it stops being experimental.
+`lz6` has its own decoder, ZPAQLZ6, since 65.4m-pre43: same block format as ZPAQLZ5, a program of its own, so lz5 and lz6 never share a decoder again (if either needs a new one, the other is untouched).
 
 ## ZPAQLZ5: an `-ma` codec any zpaq can extract
 
@@ -72,9 +72,15 @@ an LZ5 block decoder written in ZPAQL, and every `-ma:lz5` block carries it:
 | zpaq-std itself | recognises its own decoder byte for byte and decodes LZ5 **natively** |
 | older zpaq-std versions (pre20 on) | run the ZPAQL, so they extract these archives too |
 
-One decoder serves all four switches, because `lz5`, `lz5hc`, `lz5f` and `lz6`
-write the same block format: lz6's block format is LZ5 v1.5's, frozen by lz6 as its
-portable profile. `-ma:lz6` caps its window at 4 MB, so a foreign zpaq needs 4 MB
+One decoder serves the three LZ5 switches, because `lz5`, `lz5hc` and `lz5f`
+write the same block format. lz6's portable profile is that format too (LZ5 v1.5,
+frozen by lz6), and up to pre42 `-ma:lz6` carried ZPAQLZ5; since pre43 it carries
+**ZPAQLZ6**, which decodes the same blocks with a program of its own. Its bytecode
+has to differ from ZPAQLZ5's: pre24 to pre42 recognise ZPAQLZ5 byte for byte and skip
+the ZPAQL, so with a tag they do not know they would hand back the compressed
+bytes; with an unknown bytecode they simply run it. Measured: identical output and
+speed to ZPAQLZ5, and zpaq 7.15, zpaqfranz and pre20 to pre42 (pre24 included)
+extract it identically. `-ma:lz6` caps its window at 4 MB, so a foreign zpaq needs 4 MB
 per thread, not 16.
 
 > **lz6 is experimental and subject to major changes.** What can change is lz6's
