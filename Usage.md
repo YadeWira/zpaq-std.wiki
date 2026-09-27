@@ -43,20 +43,20 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 
 ## External compression: `-ma:algo:N`
 
-Pick **which bundled codec** compresses each block. Nothing to install — all 17
+Pick **which bundled codec** compresses each block. Nothing to install — all 18
 libraries live under `compressors/`. If the external pass would not beat the
 original by more than 16 bytes, the block is stored natively instead.
 
 The codecs: `lz4` / `lz4hc` / `lz4f`, `zstd`, `flzma2`, `lz5` / `lz5hc` / `lz5f`,
-`lizard`, `bzip2`, `bzip3`, `brotli`, `snappy`, `deflate`, `lz`, `lzav`, `hs`,
-`lzfse`, `bsc`, `lzh`, `ppmd`.
+`lzma`, `lizard`, `bzip2`, `bzip3`, `brotli`, `snappy`, `deflate`, `lz`, `lzav`,
+`hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, and the experimental `lz6` and `uflzma2`.
 
 **Ranges, defaults and versions live in one place only:** the
 [`-ma` table in the README](https://github.com/YadeWira/zpaq-std#external-compression--maalgon).
 It used to be duplicated here, and the two copies drifted.
 
-**Always name the algorithm.** A bare `-ma` with nothing after it is ignored:
-no external codec is applied.
+**Always name the algorithm.** A bare `-ma` with nothing after it, or a level that
+is not a number, stops with `00563!` (up to pre43 they were silently ignored).
 
 ### Examples
 

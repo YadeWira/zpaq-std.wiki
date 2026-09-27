@@ -13,7 +13,7 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
 | `-ma` blocks written by zpaq-std before pre40–pre42 with bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The non-portable blocks carry a **post-processing type that no zpaq knows**, so
@@ -40,6 +40,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lzma` | **ZPAQLZMA** | LZMA1, **kaitz** (zpaqf) | 1,998 B | 13–36 / 0.8–2.3 MB/s | 2 × dictionary |
 | `-ma:lz` | **ZPAQLZIP** | the same ZPAQLZMA program (lzip's LZMA1, re-wrapped) | 1,998 B | same | 2 × dictionary |
 | `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
+| `-ma:uflzma2` | **ZPAQUFLZMA2** | the same LZMA2 program + one instruction, its own since 65.4m-pre45 | 2,159 B | same | block + compressed |
 | `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
 | `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
 | `-ma:lzav` | **= `-m7`** | LZAV format 3, zpaqfranz 65.3 | — | — | the block |
@@ -143,6 +144,16 @@ still runs it for them, exactly as before.
   per-symbol loop is kept verbatim, and a chunk walker goes around it. Verified
   with zpaq 7.15 on 80 fast-lzma2 streams (8 inputs × levels 1–10, every chunk
   type).
+- **ZPAQUFLZMA2** (`-ma:uflzma2`, experimental): ultra-fast-lzma2 writes standard
+  LZMA2 too, and its level 11 picks lc/lp/pb per block (3/0/2, 4/0/1 or 1/2/2),
+  which fast-lzma2 never does. ZPAQFLZMA2's chunk walker already reads the
+  properties of every chunk (and H has room for lc+lp = 4), so ZPAQUFLZMA2 is that
+  program with one instruction more (it sets a register nothing reads). The
+  instruction is there so that uflzma2 has a decoder of its own, and it has to
+  change the size: since pre44 a `-ma` block whose program has the size of a known
+  decoder and differs in at most 32 bytes is rejected as damaged. Verified with zpaq
+  7.15 on 1,007 ultra-fast-lzma2 1.5.1 streams: 41 inputs × levels 1, 3, 5, 7, 9,
+  10 and 11, plus every lc/lp with lc+lp ≤ 4 × pb 0, 2, 4.
 - **ZPAQLZIP** (`-ma:lz`): an lzip member is plain LZMA1 (lc=3 lp=0 pb=2) between
   a 6-byte header and a 20-byte trailer. zpaq-std keeps only the LZMA inside,
   with the header ZPAQLZMA reads, so **the very same program** extracts it; its
