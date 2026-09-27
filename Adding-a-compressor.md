@@ -1,0 +1,93 @@
+# Adding a compressor
+
+zpaq-std bundles its compressors and exposes each one as `-ma:<name>:<level>`. Every `-ma` block carries its own decoder, written in ZPAQL, so the archive opens in **any** zpaq (zpaq 7.15, zpaqfranz, every zpaq-std since pre20); zpaq-std recognises its own decoders and decodes natively, at full speed. See [[Portable codecs|Portable-codecs]].
+
+This page is for authors who want their compressor in zpaq-std: what it has to meet, what makes it go in fast, and what happens to it once it is proposed. To propose one, comment on [issue #3](https://github.com/YadeWira/zpaq-std/issues/3) or open a new issue.
+
+## The three conditions
+
+1. **It builds and runs on 32 bits** (x86). zpaq-std ships 32-bit Windows and Linux builds, and the 32-bit Windows build is the one that restores archives on older machines.
+2. **It runs on Windows 7 or later.** zpaq-std's Windows builds are static MinGW binaries built for `_WIN32_WINNT` = `0x0601`.
+3. **Its license is compatible with zpaq-std's (MIT)**, so the code can be bundled: MIT, BSD, Apache 2.0, zlib, public domain and similar permissive licenses are fine. GPL code cannot be bundled.
+
+Anything else is negotiable. The rest of this page is what makes the difference between going in in a day and going in in weeks.
+
+## What the library should offer
+
+zpaq-std compresses one block at a time, in memory, from several threads at once. What it needs is two calls:
+
+```c
+/* compress: returns the compressed size, or <= 0 on failure */
+size_t my_compress(const void* src, size_t srclen, void* dst, size_t dstcap, int level);
+/* decompress: returns 0 on success; dstlen is the exact original size */
+int my_decompress(const void* src, size_t srclen, void* dst, size_t dstlen);
+```
+
+Any shape close to that works: zpaq-std wraps it. What matters:
+
+- **Buffer to buffer, one shot.** A streaming API is fine too, if it can be driven from one buffer to another. A worst-case bound for the output (`my_compress_bound(n)`) helps.
+- **Deterministic.** The same input and level always give the same bytes, on every platform and thread count. zpaq-std's whole test harness compares archives byte for byte, so a compressor whose output depends on timing, threads or uninitialised memory cannot be verified.
+- **Thread-safe, no global state.** Several blocks are compressed and decompressed at the same time. If the library needs a one-time initialisation, say so (zpaq-std runs it once, safely).
+- **Safe on damaged input.** Decompressing a corrupted stream must fail cleanly: never write past the output buffer, never read past the input, never loop forever. zpaq-std fuzzes every codec with damaged blocks; this is where bundled libraries have failed before (a missing bounds update in an LZ decoder, a fixed iteration cap that cut real data).
+- **Plain C or C++, no dependencies.** zpaq-std has no system dependencies at all, so the library has to build from its own sources with the project's compilers (GCC and MinGW-w64, for x86_64, i686 and ARM64 Linux).
+
+## Format stability
+
+Every block carries a frozen copy of its decoder. So:
+
+- **A frozen format is the easy case.** It gets a decoder once, and that is it.
+- **A format that still changes can still come in, as experimental.** What an archive already holds never changes (its decoder travels with it); a new format gets a **new** decoder with a new name, next to the old one. `-ma:lz6` works this way.
+- A version or format byte at the start of the stream is welcome, but not required.
+
+Tell us which of the two it is, and whether the format depends on the level.
+
+## How hard is the ZPAQL decoder?
+
+zpaq-std writes the ZPAQL decoder itself; you do not need to know ZPAQL. But the format decides how big, and how fast for other tools, that decoder will be. For reference, the decoders already done:
+
+| kind of format | examples | decoder size |
+|---|---|---|
+| byte-aligned LZ, no entropy coding | LZ5 / lz6, snappy, LZAV, heatshrink | 0.3–0.6 KB |
+| LZ + static Huffman | deflate, Lizard 30–49 | 3–4 KB |
+| LZ + adaptive range coder | LZMA, LZMA2 | ~2 KB |
+| BWT / sort transform + entropy | bzip2, bzip3, libbsc | 2–11 KB |
+| tANS / FSE, big static tables | zstd, lzfse, brotli | 5–10 KB (+ a data prefix for brotli) |
+| adaptive Huffman, many models | LZHAM | ~24 KB |
+| model tied to its memory allocator | PPMd | ~9 KB, 128 MB per block |
+
+What helps:
+
+- **Simple entropy coding** (or none) makes the decoder small and fast for other tools.
+- **Fixed tables that are data, not code** can travel as a data prefix in the block (brotli's dictionary does), but they cost that size in every block.
+- **A decoder whose behaviour depends on memory addresses or allocation order** (PPMd) has to be emulated exactly; it works, but it is the heaviest case.
+
+The limits a ZPAQL decoder lives in: at most 64 KB of bytecode, no subroutines, two memory arrays (bytes and 32-bit words) of a declared power-of-two size, and 32-bit integer arithmetic.
+
+## Things that break 32-bit or Windows 7 builds
+
+- 64-bit-only code: `size_t` or `long` assumed to be 64 bits, pointer-to-integer casts, 64-bit atomics without a fallback.
+- SIMD without a portable fallback (the build has to work without AVX2).
+- Windows APIs newer than Windows 7 (for example `GetSystemTimePreciseAsFileTime`, `CreateFile2`, `VirtualAlloc2`), or runtime libraries that need them (the UCRT `api-ms-win-crt-*` DLLs): zpaq-std links against the classic msvcrt, which every Windows since XP has.
+- Thread-local storage or `std::thread` features the MinGW toolchain cannot provide in a static build.
+
+If you are not sure, say so: zpaq-std builds and tests on real Windows 7 x64 and x86 virtual machines anyway.
+
+## What to send
+
+- A link to the source (a tag or commit), and its license.
+- Whether the format is frozen or still changing.
+- The levels you would expose, and the one you would make the default.
+- If you have them: test vectors (inputs and their compressed streams), and how much memory compression and decompression take.
+
+## What happens next
+
+The same process every codec so far went through:
+
+1. The library is bundled under `compressors/`, unmodified, with a `VERSION` file that pins the commit. Fixes go to **your** repository, not to a local patch (the one exception so far is an unmaintained library).
+2. A reference decoder is written in Python first and checked against your library on real streams.
+3. The ZPAQL decoder is generated from it and checked against both, on hundreds of streams at every level.
+4. The codec is wired into `-ma`, and zpaq-std's battery runs: round trips of every command and switch, damaged archives, stress, and cross-reading by zpaq 7.15, zpaqfranz and older zpaq-std versions.
+5. It is built for Linux x64 and Windows x64 and x86, and tested on real Windows 7.
+6. It ships as a pre-release, marked experimental if its format may still change. You are credited in the release notes, the README and the [CONTRIBUTORS](https://github.com/YadeWira/zpaq-std/blob/main/CONTRIBUTORS) file.
+
+Anything found on the way (a crash on damaged input, a platform issue) is reported to you, with the input that triggers it.
