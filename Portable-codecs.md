@@ -13,7 +13,7 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
 | `-ma` blocks written by zpaq-std before pre40–pre42 with bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The non-portable blocks carry a **post-processing type that no zpaq knows**, so
@@ -40,6 +40,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lzma` | **ZPAQLZMA** | LZMA1, **kaitz** (zpaqf) | 1,998 B | 13–36 / 0.8–2.3 MB/s | 2 × dictionary |
 | `-ma:lz` | **ZPAQLZIP** | the same ZPAQLZMA program (lzip's LZMA1, re-wrapped) | 1,998 B | same | 2 × dictionary |
 | `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
+| `-ma:kanzi` 1–2 | **ZPAQKANZI** | kanzi 2.6.0, bitstream 7 (LZX; DNA + LZ + Huffman), zpaq-std | ~4.2 KB | 25–73 / 5.5–8.3 MB/s | block + compressed + entropy output |
 | `-ma:uflzma2` | **ZPAQUFLZMA2** | the same LZMA2 program + one instruction, its own since 65.4m-pre45 | 2,159 B | same | block + compressed |
 | `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
 | `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
@@ -144,6 +145,20 @@ still runs it for them, exactly as before.
   per-symbol loop is kept verbatim, and a chunk walker goes around it. Verified
   with zpaq 7.15 on 80 fast-lzma2 streams (8 inputs × levels 1–10, every chunk
   type).
+- **ZPAQKANZI** (`-ma:kanzi`, experimental, levels 1 and 2): kanzi writes a chain of
+  transforms and one entropy coder per level, in blocks with their own header. zpaq-std
+  stores kanzi's stream without its stream header (headerless) and puts the level in
+  a 5-byte header of its own, so the decoder only reads blocks: a mode byte (normal,
+  raw copy or transformed copy, and which transforms were skipped), the size, and the
+  payload. Level 1 is LZX (literals, tokens, distances and extra lengths in four
+  areas, two repeat distances); level 2 is DNA (2 or 4 bases per byte, or aliases)
+  and LZ, under canonical Huffman (12-bit codes, 16 KB chunks, each split into 4
+  interleaved streams). Written from a Python reference that was checked against
+  kanzi's decoder, and verified with zpaq 7.15 on 141 streams, including a
+  hand-built block for the one case kanzi's compressor never produces (a one-symbol
+  Huffman chunk). kanzi's format changes about once a year and its CM/TPAQ entropy
+  (levels 7-9) once changed without a new version number, so kanzi is pinned and
+  each new format gets a new decoder; levels 5-6 (BWT) are next.
 - **ZPAQUFLZMA2** (`-ma:uflzma2`, experimental): ultra-fast-lzma2 writes standard
   LZMA2 too, and its level 11 picks lc/lp/pb per block (3/0/2, 4/0/1 or 1/2/2),
   which fast-lzma2 never does. ZPAQFLZMA2's chunk walker already reads the
