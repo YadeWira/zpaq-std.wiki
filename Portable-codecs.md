@@ -42,7 +42,8 @@ switch stays the same; the name is what the block holds.
 | `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
 | `-ma:kanzi` 1–2 | **ZPAQKANZI** | kanzi 2.6.0, bitstream 7 (LZX; DNA + LZ + Huffman), zpaq-std | ~4.2 KB | 25–73 / 5.5–8.3 MB/s | block + compressed + entropy output |
 | `-ma:kanzi` 3–4 | **ZPAQKANZI3** | kanzi 2.6.0, bitstream 7 (TEXT, UTF, PACK, MM, LZX + Huffman; EXE, ROLZ with ANS), zpaq-std | ~24.8 KB + 5,487 B dictionary prefix | 13–39 MB/s (JIT) | level 3: M about 2 x the block; level 4: about 6 x + 8 MB; H 32 MB for a 16 MB block |
-| `-ma:kanzi` 5–6 | **ZPAQKANZI5** | kanzi 2.6.0, bitstream 7 (TEXT, UTF, BWT, RANK/SRT, ZRLT; ANS0 / FPAQ), zpaq-std | ~10.1 KB + 5,487 B dictionary prefix | 2.6–12 MB/s (JIT) | M about 2 x the block, H 4 bytes per byte of block (BWT) |
+| `-ma:kanzi` 5–6 | **ZPAQKANZI5B** (since pre51; **ZPAQKANZI5** before) | kanzi 2.6.0, bitstream 7 (TEXT, UTF, BWT, RANK/SRT, ZRLT; ANS0 / FPAQ), zpaq-std | ~10.1 KB + 5,487 B dictionary prefix | 2.6–12 MB/s (JIT) | M about 2 x the block, H 4 bytes per byte of block (BWT) |
+| `-ma:kanzi` 7 | **ZPAQKANZI7** | kanzi 2.6.0, bitstream 7 (LZP, TEXT, UTF, BWT, LZP; CM), zpaq-std | ~8.3 KB + 5,487 B dictionary prefix | 4–7 MB/s (JIT) | M about 2 x the block, H 4 bytes per byte of block (BWT) |
 | `-ma:uflzma2` | **ZPAQUFLZMA2** | the same LZMA2 program + one instruction, its own since 65.4m-pre45 | 2,159 B | same | block + compressed |
 | `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
 | `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
@@ -160,8 +161,8 @@ still runs it for them, exactly as before.
   hand-built block for the one case kanzi's compressor never produces (a one-symbol
   Huffman chunk). kanzi's format changes about once a year and its CM/TPAQ entropy
   (levels 7-9) once changed without a new version number, so kanzi is pinned and
-  each new format gets a new decoder. Levels 5-6 came in 65.4m-pre48 (ZPAQKANZI5) and
-  3-4 in pre50 (ZPAQKANZI3).
+  each new format gets a new decoder. Levels 5-6 came in 65.4m-pre48 (ZPAQKANZI5),
+  3-4 in pre50 (ZPAQKANZI3), and 7 in pre51 (ZPAQKANZI7, with ZPAQKANZI5B for 5-6).
 - **ZPAQKANZI5** (`-ma:kanzi`, levels 5 and 6): kanzi's levels 5 and 6 exactly, a
   separate program so that ZPAQKANZI (levels 1-2) stays untouched. It undoes, in order,
   the entropy coder (order-0 rANS with 4 interleaved states for level 5; FPAQ, an
@@ -190,6 +191,21 @@ still runs it for them, exactly as before.
   reference checked against kanzi's library (198 streams) and verified with zpaq 7.15
   on 210 streams, including blocks rebuilt for FSD's xor modes, which kanzi's encoder
   never writes but its decoder accepts.
+- **ZPAQKANZI5B** (`-ma:kanzi`, levels 5 and 6, since 65.4m-pre51): ZPAQKANZI5 with
+  the BWT inverse of ZPAQKANZI7, and nothing else changed. ZPAQKANZI5 packs (position
+  << 8 | byte) into one 32-bit word, so it fails on blocks with more than 2^24
+  positions: a block of more than 16 MB (`-m5` makes 64 MB blocks) could not be
+  extracted by another zpaq; zpaq-std always decoded it natively. ZPAQKANZI5 stays
+  frozen for the archives that carry it.
+- **ZPAQKANZI7** (`-ma:kanzi`, level 7, since 65.4m-pre51): kanzi's level 7 (LZP +
+  TEXT + UTF + BWT + LZP, CM). CM is kanzi's binary context-mixing coder: two tables
+  of 16-bit counters (order 0 and order 1 with a run flag) mixed and refined by an
+  adaptive probability map, behind the same 56-bit binary arithmetic decoder as FPAQ
+  but with a 12-bit probability. LZP is kanzi's LZP codec (a hash of the last 4
+  bytes, matches from 64 bytes). Its BWT inverse keeps one 32-bit position per word
+  and rebuilds the bytes from the first column, so it has no 16 MB limit. Written from
+  a Python reference checked against kanzi's library (99 streams) and verified with
+  zpaq 7.15 on 114 streams.
 - **ZPAQUFLZMA2** (`-ma:uflzma2`, experimental): ultra-fast-lzma2 writes standard
   LZMA2 too, and its level 11 picks lc/lp/pb per block (3/0/2, 4/0/1 or 1/2/2),
   which fast-lzma2 never does. ZPAQFLZMA2's chunk walker already reads the
