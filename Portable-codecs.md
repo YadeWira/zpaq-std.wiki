@@ -44,6 +44,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:kanzi` 3–4 | **ZPAQKANZI3** | kanzi 2.6.0, bitstream 7 (TEXT, UTF, PACK, MM, LZX + Huffman; EXE, ROLZ with ANS), zpaq-std | ~24.8 KB + 5,487 B dictionary prefix | 13–39 MB/s (JIT) | level 3: M about 2 x the block; level 4: about 6 x + 8 MB; H 32 MB for a 16 MB block |
 | `-ma:kanzi` 5–6 | **ZPAQKANZI5B** (since pre51; **ZPAQKANZI5** before) | kanzi 2.6.0, bitstream 7 (TEXT, UTF, BWT, RANK/SRT, ZRLT; ANS0 / FPAQ), zpaq-std | ~10.1 KB + 5,487 B dictionary prefix | 2.6–12 MB/s (JIT) | M about 2 x the block, H 4 bytes per byte of block (BWT) |
 | `-ma:kanzi` 7 | **ZPAQKANZI7** | kanzi 2.6.0, bitstream 7 (LZP, TEXT, UTF, BWT, LZP; CM), zpaq-std | ~8.3 KB + 5,487 B dictionary prefix | 4–7 MB/s (JIT) | M about 2 x the block, H 4 bytes per byte of block (BWT) |
+| `-ma:kanzi` 8–9 | **ZPAQKANZI8** | kanzi 2.6.0, bitstream 7 (EXE, RLT, TEXT, UTF, DNA; TPAQ / TPAQX), zpaq-std | ~18.9 KB + 5,487 B dictionary prefix | ~1 MB/s (JIT) | large: a 63 MB block took 440 MB (8) and 1 GB (9) in zpaq 7.15 |
 | `-ma:uflzma2` | **ZPAQUFLZMA2** | the same LZMA2 program + one instruction, its own since 65.4m-pre45 | 2,159 B | same | block + compressed |
 | `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
 | `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
@@ -162,7 +163,8 @@ still runs it for them, exactly as before.
   Huffman chunk). kanzi's format changes about once a year and its CM/TPAQ entropy
   (levels 7-9) once changed without a new version number, so kanzi is pinned and
   each new format gets a new decoder. Levels 5-6 came in 65.4m-pre48 (ZPAQKANZI5),
-  3-4 in pre50 (ZPAQKANZI3), and 7 in pre51 (ZPAQKANZI7, with ZPAQKANZI5B for 5-6).
+  3-4 in pre50 (ZPAQKANZI3), 7 in pre51 (ZPAQKANZI7, with ZPAQKANZI5B for 5-6), and 8-9 in pre52 (ZPAQKANZI8):
+  all of kanzi's levels.
 - **ZPAQKANZI5** (`-ma:kanzi`, levels 5 and 6): kanzi's levels 5 and 6 exactly, a
   separate program so that ZPAQKANZI (levels 1-2) stays untouched. It undoes, in order,
   the entropy coder (order-0 rANS with 4 interleaved states for level 5; FPAQ, an
@@ -206,6 +208,19 @@ still runs it for them, exactly as before.
   and rebuilds the bytes from the first column, so it has no 16 MB limit. Written from
   a Python reference checked against kanzi's library (99 streams) and verified with
   zpaq 7.15 on 114 streams.
+- **ZPAQKANZI8** (`-ma:kanzi`, levels 8 and 9, since 65.4m-pre52): kanzi's levels 8
+  (EXE + RLT + TEXT + UTF + DNA, TPAQ) and 9 (the same with TPAQX), one program for
+  both. TPAQ is kanzi's PAQ8-style coder (after Tangelo 2.4): bit histories in hashed
+  context slots (orders 0 to 3, a sparse context and a word/record context, plus one
+  more for TPAQX), a match model, a neural mixer of 8 inputs selected by the last
+  byte, and one or two adaptive probability maps, behind the 56-bit binary arithmetic
+  decoder of CM. Signed arithmetic runs on ZPAQL's unsigned registers: two's
+  complement for sums and products, arithmetic shifts as ~((~x) >> k). TPAQ sizes its
+  tables from the kanzi block size and the block's input length, TPAQX makes them 4
+  times larger, and TEXT gets one more hash bit with TPAQX (as kanzi does), so ph and
+  pm grow with the block. Written from a Python reference checked against kanzi's
+  library (198 streams) and verified with zpaq 7.15 on 222 streams and on 63 MB
+  blocks.
 - **ZPAQUFLZMA2** (`-ma:uflzma2`, experimental): ultra-fast-lzma2 writes standard
   LZMA2 too, and its level 11 picks lc/lp/pb per block (3/0/2, 4/0/1 or 1/2/2),
   which fast-lzma2 never does. ZPAQFLZMA2's chunk walker already reads the
