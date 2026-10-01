@@ -41,6 +41,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lz` | **ZPAQLZIP** | the same ZPAQLZMA program (lzip's LZMA1, re-wrapped) | 1,998 B | same | 2 × dictionary |
 | `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
 | `-ma:kanzi` 1–2 | **ZPAQKANZI** | kanzi 2.6.0, bitstream 7 (LZX; DNA + LZ + Huffman), zpaq-std | ~4.2 KB | 25–73 / 5.5–8.3 MB/s | block + compressed + entropy output |
+| `-ma:kanzi` 5–6 | **ZPAQKANZI5** | kanzi 2.6.0, bitstream 7 (TEXT, UTF, BWT, RANK/SRT, ZRLT; ANS0 / FPAQ), zpaq-std | ~10.1 KB + 5,487 B dictionary prefix | 2.6–12 MB/s (JIT) | M about 2 x the block, H 4 bytes per byte of block (BWT) |
 | `-ma:uflzma2` | **ZPAQUFLZMA2** | the same LZMA2 program + one instruction, its own since 65.4m-pre45 | 2,159 B | same | block + compressed |
 | `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
 | `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
@@ -159,6 +160,21 @@ still runs it for them, exactly as before.
   Huffman chunk). kanzi's format changes about once a year and its CM/TPAQ entropy
   (levels 7-9) once changed without a new version number, so kanzi is pinned and
   each new format gets a new decoder; levels 5-6 (BWT) are next.
+- **ZPAQKANZI5** (`-ma:kanzi`, levels 5 and 6): kanzi's levels 5 and 6 exactly, a
+  separate program so that ZPAQKANZI (levels 1-2) stays untouched. It undoes, in order,
+  the entropy coder (order-0 rANS with 4 interleaved states for level 5; FPAQ, an
+  adaptive binary coder with a 56-bit range, for level 6, done in 24 + 32-bit halves),
+  ZRLT, RANK (level 5) or SRT (level 6), the BWT (with kanzi's chunk indexes), UTF
+  (aliases for UTF-8 code points) and TEXT. TEXT is kanzi's word dictionary: 1024
+  static English words, which travel as a 5,487-byte data prefix in the block, and a
+  dynamic dictionary rebuilt exactly as kanzi does: its hash, its rule of inserting
+  only into empty slots, its expansions (which rebuild the hash map in entry order),
+  and its sizes, taken from the block size and from the buffer lengths kanzi's
+  transform chain uses. Written from a Python reference checked against kanzi's
+  decoder, and verified with zpaq 7.15 on 194 streams, including blocks rebuilt to
+  exercise every combination of skipped transforms that kanzi's compressor makes
+  possible (TEXT and UTF never apply together: TEXT marks the data as text, and UTF
+  then steps aside).
 - **ZPAQUFLZMA2** (`-ma:uflzma2`, experimental): ultra-fast-lzma2 writes standard
   LZMA2 too, and its level 11 picks lc/lp/pb per block (3/0/2, 4/0/1 or 1/2/2),
   which fast-lzma2 never does. ZPAQFLZMA2's chunk walker already reads the
