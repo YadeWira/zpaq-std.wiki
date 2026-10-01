@@ -27,6 +27,11 @@ A foreign zpaq obeys the block: "this is stored, copy it as is". It gets the
 compressed bytes, and the fragment hash then fails — which is exactly what a
 corrupt archive looks like.
 
+> **History:** this section describes the old `-ma` format, which zpaq-std wrote before
+> the ZPAQL decoders and stopped reading in pre49 (`31320 old -ma block format, no
+> longer supported`). Every `-ma` block written today carries its own ZPAQL decoder;
+> see [[Portable codecs|Portable-codecs]].
+
 To make that failure honest, **since `v65.2k-pre21`** every `-ma` block is tagged
 in the one place the format reserves for it. The first byte of the
 post-processing stream is `0` = PASS or `1` = PROG, and every implementation

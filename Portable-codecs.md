@@ -14,13 +14,13 @@ Measured against the two reference implementations:
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
 | `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
-| `-ma` blocks written by zpaq-std before pre40–pre42 with bsc, lzh, ppmd | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
+| old-format `-ma` blocks (no ZPAQL decoder: every codec up to pre23, bsc/lzh/ppmd until pre40–pre42) | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
-The non-portable blocks carry a **post-processing type that no zpaq knows**, so
-other tools reject them by name (`unknown post processing type`) instead of failing
-on a hash like a corrupt archive; they still list the archive and, in a mixed
-archive, recover the native files. Nothing wrong is ever written to disk.
-zpaq-std warns (`00596!`) when it writes them.
+The old-format blocks carry a **post-processing type that no zpaq knows**, so other
+tools reject them by name (`unknown post processing type`) instead of failing on a
+hash like a corrupt archive. **Since pre49 zpaq-std no longer reads them either**
+(`31320 old -ma block format, no longer supported`): use zpaq-std pre48 or older for
+archives that hold them. zpaq-std no longer writes them.
 
 ## The portable codecs, by name
 
