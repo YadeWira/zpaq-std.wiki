@@ -87,6 +87,8 @@ the machine that RESTORES first.
 
 ## 32-bit note
 
-The Windows **x86** build is **extract-only** — it cannot create archives
-("compression is not supported on the 32-bit build"). It restores and tests
-archives produced by the x64 and Linux builds. See [[Building]].
+The Windows **x86** build creates and updates archives again since 65.4m-pre53
+(it was extract-only from 64.7g-pre15 to pre52). It compresses with at most 2
+threads, also when `-t` asks for more, and it is large-address-aware: 4 GB of
+address space on 64-bit Windows, 2 GB on 32-bit Windows. Every method fits: the
+heaviest per thread is about 1.2 GB (`-ma:lz5:15`). See [[Building]].

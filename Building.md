@@ -80,7 +80,7 @@ make clean
 make CROSS_COMPILE=x86_64-w64-mingw32-
 # -> zpaq-std.exe (PE32+)
 
-# Windows x86 (extract-only build)
+# Windows x86 (32-bit; large-address-aware)
 make clean
 make CROSS_COMPILE=i686-w64-mingw32-
 # -> zpaq-std.exe (PE32)
@@ -101,8 +101,10 @@ and two builds of the same source are byte-identical. Pass your own
 **Target: Windows 7 SP1 and later**, x86 and x64 (`_WIN32_WINNT` is `0x0601` on
 purpose). Releases are checked on a real Windows 7 SP1 before publishing.
 
-> The Windows **x86** binary is **extract-only** — it restores and tests
-> archives but does not create them. x64 and Linux are full builds.
+> The Windows **x86** binary is a full build again since 65.4m-pre53 (it was
+> extract-only from 64.7g-pre15 to pre52). It compresses with at most 2 threads,
+> and it is linked `--large-address-aware`, so on 64-bit Windows it has 4 GB of
+> address space.
 
 ## ⚠ Cross-build rules (learned the hard way)
 
