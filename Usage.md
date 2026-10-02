@@ -76,14 +76,21 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**All 23 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
+**All 25 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
 zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` and `-ma:lzav` are zpaqfranz's
 `-m6` and `-m7`; `-turbo` works with every `-ma` codec. The details are on
 [[Portable codecs|Portable-codecs]].
 
-**Upgrading:** new versions read every older archive; old versions read the
-portable codecs and native blocks, but not the newer non-portable ones — upgrade
-the machine that RESTORES first.
+In other zpaqs the decoders run as ZPAQL bytecode: most at tens of MB/s with JIT,
+but `-ma:kanzi:8` and `9` (TPAQ) run at about 1 MB/s and need a lot of memory (a
+63 MB block took 440 MB and 1 GB in zpaq 7.15). zpaq-std decodes all of them
+natively.
+
+**Upgrading:** new versions read every archive made with ZPAQL decoders and every
+native one, and every zpaq-std from pre20 on reads what this version writes (by
+running the ZPAQL decoders). The old `-ma` format, from before the ZPAQL decoders
+(up to pre23, and bsc/lzh/ppmd until pre40-pre42), is no longer read since pre49:
+use zpaq-std pre48 or older for those archives.
 
 ## 32-bit note
 
@@ -92,3 +99,25 @@ The Windows **x86** build creates and updates archives again since 65.4m-pre53
 threads, also when `-t` asks for more, and it is large-address-aware: 4 GB of
 address space on 64-bit Windows, 2 GB on 32-bit Windows. Every method fits: the
 heaviest per thread is about 1.2 GB (`-ma:lz5:15`). See [[Building]].
+
+## For GUIs: `pakka` and `-catpaqmode`
+
+Two interfaces, inherited from zpaqfranz, are meant for programs rather than people:
+
+- **`pakka archive.zpaq`** lists an archive in a form that is easy to parse: the
+  version list (`| N date`), the number of item lines (`+N`), then 4 lines per item:
+  `-version`, the date (`dd/mm/yyyy hh:mm:ss`, UTC, or `D` if deleted in that
+  version), the size (with thousands dots) and the name (`?` = same as the previous
+  item). Log lines appear only between items. Add `-all` for every version of every
+  file.
+- **`-catpaqmode`** turns progress into telemetry, one line a second (since
+  65.4m-pre51; before, about one per run):
+  - `@SPK@EXT@pct@done@total@eta_s@x` while adding, extracting or testing, and
+    `@SPK@PRG@...` with `pakka`. The percentage and `done` never go back, and
+    nothing is printed below 1,000,000 bytes done;
+  - when adding, `done` is what has really been compressed, not what has been read;
+  - when extracting or testing, `total` is what the blocks to decode hold (with
+    deduplication it can be less than the files' size) and `done` moves inside each
+    block;
+  - `@SPK@DEC@pct@done@total@eta_s` while the archive's index is read.
+

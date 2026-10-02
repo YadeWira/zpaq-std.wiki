@@ -1,8 +1,8 @@
 # zpaq-std wiki
 
 **zpaq-std** — a deduplicated, versioned, append-only archiver maintained as a
-C++ program with **17 bundled compression libraries** (23 `-ma` switches, 20 of them
-opening in any zpaq) and
+C++ program with **19 bundled compression libraries** plus the LZ4 and LZAV that
+zpaqfranz embeds (25 `-ma` switches, **every one of them opening in any zpaq**) and
 **zero system dependencies**: every flag works with nothing installed on the host.
 
 A personal fork by [YadeWira](https://github.com/YadeWira), based on Franco
@@ -19,8 +19,8 @@ was actually added.
 
 - **[[Usage]]** — commands (`a` / `x` / `l` / `t`), core flags, the `-ma:`
   external compressors, and **what `-ma` costs in portability**.
-- **[[Portable codecs|Portable-codecs]]** — the ZPAQL decoders that let 20 of the
-  23 `-ma` switches open in any zpaq: how each works, its size, speed and tests.
+- **[[Portable codecs|Portable-codecs]]** — the ZPAQL decoders that let all 25
+  `-ma` switches open in any zpaq: how each works, its size, speed and tests.
 - **[[Building]]** — Linux and Windows (x64/x86) builds, Makefile targets, the
   optional `mount` switch, and the release procedure.
 - **[[Internals]]** — how an `-ma` block is stored and tagged, and what happens
@@ -55,6 +55,8 @@ zpaq-std l backup.zpaq
 zpaq-std a backup.zpaq /data -ma:flzma2:9
 ```
 
-> **Before using `-ma`, read [Usage → Portability](Usage#portability).** An archive with `-ma`
-> blocks only extracts in zpaq-std — no other zpaq can read those blocks. The
-> native methods (`-m0`…`-m5`) stay readable everywhere.
+> **`-ma` archives open in any zpaq.** Every `-ma` block carries its own decoder,
+> written in ZPAQL, so zpaq 7.15, zpaqfranz and every zpaq-std from pre20 on extract
+> it; zpaq-std decodes natively, at full speed. Some decoders are slow or need a lot
+> of memory in other zpaqs (`-ma:kanzi:8`/`9`): see
+> [Usage → Portability](Usage#portability).

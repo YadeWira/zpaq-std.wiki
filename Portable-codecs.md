@@ -1,6 +1,6 @@
 # Portable codecs
 
-**All 23 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+**All 25 `-ma` switches write archives that any zpaq extracts.** A zpaq block
 can carry its own decompressor as a ZPAQL program (the post-processor), and every
 zpaq that follows the specification runs it without knowing what algorithm it is —
 that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each
@@ -165,7 +165,9 @@ still runs it for them, exactly as before.
   each new format gets a new decoder. Levels 5-6 came in 65.4m-pre48 (ZPAQKANZI5),
   3-4 in pre50 (ZPAQKANZI3), 7 in pre51 (ZPAQKANZI7, with ZPAQKANZI5B for 5-6), and 8-9 in pre52 (ZPAQKANZI8):
   all of kanzi's levels.
-- **ZPAQKANZI5** (`-ma:kanzi`, levels 5 and 6): kanzi's levels 5 and 6 exactly, a
+- **ZPAQKANZI5** (`-ma:kanzi`, levels 5 and 6, written by pre48 to pre50; since pre51
+  levels 5-6 write ZPAQKANZI5B, below, and ZPAQKANZI5 stays recognised for the
+  archives that carry it): kanzi's levels 5 and 6 exactly, a
   separate program so that ZPAQKANZI (levels 1-2) stays untouched. It undoes, in order,
   the entropy coder (order-0 rANS with 4 interleaved states for level 5; FPAQ, an
   adaptive binary coder with a 56-bit range, for level 6, done in 24 + 32-bit halves),
