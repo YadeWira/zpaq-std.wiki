@@ -41,6 +41,32 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 | `-space` | Do not check free space / writeability |
 | `-key <pass>` / `FRANZKEY` env | Encrypt the archive (AES); the env var keeps the password off the command line |
 
+## Renaming with `-to`
+
+`-to` maps the files you name to new paths, in order: the first file to the first
+`-to` name, the second to the second, and so on. The file's path is replaced as a
+prefix. With no file, `-to` is the folder everything is extracted into.
+
+```bash
+zpaq-std x backup.zpaq -to /restore                      # everything under /restore
+zpaq-std x backup.zpaq /data/docs -to /restore/docs      # only /data/docs, renamed
+zpaq-std a backup.zpaq /data/docs/ /data/mail/ -to docs/ mail/   # store relative names
+```
+
+**Wildcards** (since 65.4m-pre55): with a pattern such as `/data/docs/*` or
+`C:\data\*.txt`, the literal part of the pattern (up to the last `/` or `\` before the
+first `*` or `?`) is what `-to` replaces:
+
+```bash
+zpaq-std a backup.zpaq "/data/docs/*" -to docs/          # stores docs/...
+zpaq-std x backup.zpaq "/data/docs/*.txt" -to /restore/  # extracts to /restore/...
+```
+
+Up to pre54, as in zpaq 7.15 and zpaqfranz, a pattern was never treated as a prefix,
+so `-to` was ignored without a warning. `a` stored the full path, and `x` extracted to
+the stored path, overwriting the original files with `-force`. zpaqfranz 65.6i and later
+refuse that `x` command (`71386!`) instead.
+
 ## External compression: `-ma:algo:N`
 
 Pick **which bundled codec** compresses each block. Nothing to install — all 19
