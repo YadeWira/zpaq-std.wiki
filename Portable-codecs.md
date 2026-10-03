@@ -79,7 +79,11 @@ an LZ5 block decoder written in ZPAQL, and every `-ma:lz5` block carries it:
 | older zpaq-std versions (pre20 on) | run the ZPAQL, so they extract these archives too |
 
 One decoder serves the three LZ5 switches, because `lz5`, `lz5hc` and `lz5f`
-write the same block format. lz6's portable profile is that format too (LZ5 v1.5,
+write the same block format. Since 65.4m-pre56 they compress with
+[lz5-ex](https://github.com/YadeWira/lz5-ex), a fork of LZ5 1.5 that writes that same
+format (smaller blocks at HC levels 1–11, and two out-of-bounds reads of LZ5 1.5
+fixed): ZPAQLZ5 did not change, and it decodes the blocks of both, checked with
+zpaq 7.15 on 180 combinations and on Windows 7. lz6's portable profile is that format too (LZ5 v1.5,
 frozen by lz6), and up to pre42 `-ma:lz6` carried ZPAQLZ5; since pre43 it carries
 **ZPAQLZ6**, which decodes the same blocks with a program of its own. Its bytecode
 has to differ from ZPAQLZ5's: pre24 to pre42 recognise ZPAQLZ5 byte for byte and skip
