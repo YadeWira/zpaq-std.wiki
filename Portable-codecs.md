@@ -153,6 +153,13 @@ still runs it for them, exactly as before.
   per-symbol loop is kept verbatim, and a chunk walker goes around it. Verified
   with zpaq 7.15 on 80 fast-lzma2 streams (8 inputs × levels 1–10, every chunk
   type).
+  zpaq-std itself decodes `-ma:flzma2` and `-ma:uflzma2` blocks natively, with the
+  libraries' own decoders. Since 65.4m-pre57 both reject two kinds of corrupt chunk
+  they used to accept: one could make them read up to 20 bytes past their input,
+  the other left `pb` uninitialized and crashed ultra-fast-lzma2's assembler
+  decoder. `-ma:uflzma2` moved to ultra-fast-lzma2 1.6.1, and fast-lzma2 1.0.1
+  carries a backported patch (`compressors/fl2/PATCHES`). Compressed bytes, and the
+  ZPAQL programs, did not change.
 - **ZPAQKANZI** (`-ma:kanzi`, levels 1 and 2, pre47 to pre53): kanzi writes a chain of
   transforms and one entropy coder per level, in blocks with their own header. zpaq-std
   stores kanzi's stream without its stream header (headerless) and puts the level in
