@@ -81,8 +81,9 @@ an LZ5 block decoder written in ZPAQL, and every `-ma:lz5` block carries it:
 One decoder serves the three LZ5 switches, because `lz5`, `lz5hc` and `lz5f`
 write the same block format. Since 65.4m-pre56 they compress with
 [lz5-ex](https://github.com/YadeWira/lz5-ex), a fork of LZ5 1.5 that writes that same
-format (smaller blocks at HC levels 1–11, and two out-of-bounds reads of LZ5 1.5
-fixed): ZPAQLZ5 did not change, and it decodes the blocks of both, checked with
+format (two out-of-bounds reads of LZ5 1.5 fixed; since pre58, lz5-ex 1.5.2, whose
+decoder also checks match offsets by distance and whose HC levels compress faster):
+ZPAQLZ5 did not change, and it decodes the blocks of both, checked with
 zpaq 7.15 on 180 combinations and on Windows 7. lz6's portable profile is that format too (LZ5 v1.5,
 frozen by lz6), and up to pre42 `-ma:lz6` carried ZPAQLZ5; since pre43 it carries
 **ZPAQLZ6**, which decodes the same blocks with a program of its own. Its bytecode
@@ -158,8 +159,10 @@ still runs it for them, exactly as before.
   they used to accept: one could make them read up to 20 bytes past their input,
   the other left `pb` uninitialized and crashed ultra-fast-lzma2's assembler
   decoder. `-ma:uflzma2` moved to ultra-fast-lzma2 1.6.1, and fast-lzma2 1.0.1
-  carries a backported patch (`compressors/fl2/PATCHES`). Compressed bytes, and the
-  ZPAQL programs, did not change.
+  carries a backported patch (`compressors/fl2/PATCHES`). Since pre58 both also
+  reject an LZMA chunk that declares more packed bytes than its data uses
+  (ultra-fast-lzma2 1.6.2, and the same fix in the fast-lzma2 patch). Compressed
+  bytes, and the ZPAQL programs, did not change.
 - **ZPAQKANZI** (`-ma:kanzi`, levels 1 and 2, pre47 to pre53): kanzi writes a chain of
   transforms and one entropy coder per level, in blocks with their own header. zpaq-std
   stores kanzi's stream without its stream header (headerless) and puts the level in
@@ -246,7 +249,7 @@ still runs it for them, exactly as before.
   `KZROBUST=1`. Verified with zpaq 7.15 on 2,700 fuzzed archives (no hang, crash or
   silent corruption) and on the streams that checked the old programs. zpaq-std
   decodes kanzi natively and was never affected.
-- **ZPAQUFLZMA2** (`-ma:uflzma2`, experimental): ultra-fast-lzma2 writes standard
+- **ZPAQUFLZMA2** (`-ma:uflzma2`; experimental up to pre57): ultra-fast-lzma2 writes standard
   LZMA2 too, and its level 11 picks lc/lp/pb per block (3/0/2, 4/0/1 or 1/2/2),
   which fast-lzma2 never does. ZPAQFLZMA2's chunk walker already reads the
   properties of every chunk (and H has room for lc+lp = 4), so ZPAQUFLZMA2 is that

@@ -2,7 +2,7 @@
 
 zpaq-std bundles its compressors and exposes each one as `-ma:<name>:<level>`. Every `-ma` block carries its own decoder, written in ZPAQL, so the archive opens in **any** zpaq (zpaq 7.15, zpaqfranz, every zpaq-std since pre20); zpaq-std recognises its own decoders and decodes natively, at full speed. See [[Portable codecs|Portable-codecs]].
 
-This page is for authors who want their compressor in zpaq-std: what it has to meet, what makes it go in fast, and what happens to it once it is proposed. To propose one, comment on [issue #3](https://github.com/YadeWira/zpaq-std/issues/3) or open a new issue.
+This page is for authors who want their compressor in zpaq-std: what it has to meet, what makes it go in fast, and what happens to it once it is proposed. To propose one, open an issue with the **[Propose a compressor](https://github.com/YadeWira/zpaq-std/issues/new?template=new-compressor.yml)** form, or comment on [issue #3](https://github.com/YadeWira/zpaq-std/issues/3).
 
 ## The three conditions
 
@@ -26,10 +26,18 @@ int my_decompress(const void* src, size_t srclen, void* dst, size_t dstlen);
 Any shape close to that works: zpaq-std wraps it. What matters:
 
 - **Buffer to buffer, one shot.** A streaming API is fine too, if it can be driven from one buffer to another. A worst-case bound for the output (`my_compress_bound(n)`) helps.
+- **The output capacity is a hard limit.** Given a buffer of `dstcap` bytes, the compressor never writes past it, even when the data does not compress, and the decompressor never writes past the original size. One bundled LZ library wrote past its own advertised bound at some levels.
 - **Deterministic.** The same input and level always give the same bytes, on every platform and thread count. zpaq-std's whole test harness compares archives byte for byte, so a compressor whose output depends on timing, threads or uninitialised memory cannot be verified.
 - **Thread-safe, no global state.** Several blocks are compressed and decompressed at the same time. If the library needs a one-time initialisation, say so (zpaq-std runs it once, safely).
 - **Safe on damaged input.** Decompressing a corrupted stream must fail cleanly: never write past the output buffer, never read past the input, never loop forever. zpaq-std fuzzes every codec with damaged blocks; this is where bundled libraries have failed before (a missing bounds update in an LZ decoder, a fixed iteration cap that cut real data).
+- **Global symbols with a prefix of their own.** zpaq-std links many libraries into one binary; two of them sharing internal names (as fast-lzma2 and its fork ultra-fast-lzma2 do) means renaming every symbol of one at build time.
 - **Plain C or C++, no dependencies.** zpaq-std has no system dependencies at all, so the library has to build from its own sources with the project's compilers (GCC and MinGW-w64, for x86_64, i686 and ARM64 Linux).
+
+## Check it yourself first
+
+[`tools/codec_check`](https://github.com/YadeWira/zpaq-std/tree/main/tools/codec_check) runs the checks zpaq-std runs before bundling a codec: round trips from exact-size buffers, determinism, output caps, and a few hundred damaged copies of every block, under AddressSanitizer and UndefinedBehaviorSanitizer. You fill in a small adapter with your codec's compress and decompress calls; [`examples/adapter_lz5.c`](https://github.com/YadeWira/zpaq-std/blob/main/tools/codec_check/examples/adapter_lz5.c) is a complete one. Run on LZ5 1.5, it finds the decoder over-read that the spare room in zpaq-std's buffers had hidden.
+
+It is not required, but a codec that passes it skips the slowest part of the review. Paste its last lines in the proposal.
 
 ## Format stability
 
@@ -74,7 +82,9 @@ If you are not sure, say so: zpaq-std builds and tests on real Windows 7 x64 and
 
 ## What to send
 
-- A link to the source (a tag or commit), and its license.
+The [Propose a compressor](https://github.com/YadeWira/zpaq-std/issues/new?template=new-compressor.yml) form asks for all of this:
+
+- A link to the source (a **tag**, or a commit), and its license. Tagged releases make it easy to pin a version and to say which one fixed what.
 - Whether the format is frozen or still changing.
 - The levels you would expose, and the one you would make the default.
 - If you have them: test vectors (inputs and their compressed streams), and how much memory compression and decompression take.
@@ -83,11 +93,26 @@ If you are not sure, say so: zpaq-std builds and tests on real Windows 7 x64 and
 
 The same process every codec so far went through:
 
-1. The library is bundled under `compressors/`, unmodified, with a `VERSION` file that pins the commit. Fixes go to **your** repository, not to a local patch (the one exception so far is an unmaintained library).
+1. The library is bundled under `compressors/`, unmodified, with a `VERSION` file that pins the tag or commit.
 2. A reference decoder is written in Python first and checked against your library on real streams.
 3. The ZPAQL decoder is generated from it and checked against both, on hundreds of streams at every level.
 4. The codec is wired into `-ma`, and zpaq-std's battery runs: round trips of every command and switch, damaged archives, stress, and cross-reading by zpaq 7.15, zpaqfranz and older zpaq-std versions.
 5. It is built for Linux x64 and Windows x64 and x86, and tested on real Windows 7.
 6. It ships as a pre-release, marked experimental if its format may still change. You are credited in the release notes, the README and the [CONTRIBUTORS](https://github.com/YadeWira/zpaq-std/blob/main/CONTRIBUTORS) file.
 
-Anything found on the way (a crash on damaged input, a platform issue) is reported to you, with the input that triggers it.
+## When a bug is found
+
+Anything found on the way, or later (a crash on damaged input, a platform issue), is reported to you with the input that triggers it, and fixed in **your** repository: zpaq-std waits for the fix and bundles the new version. zpaq-std does not patch your code on its own. The one exception is a library nobody maintains any more: fast-lzma2 1.0.1 carries a decoder-only patch, backported by the maintainer of its fork ultra-fast-lzma2 and documented in `compressors/fl2/PATCHES`.
+
+Fixes that only touch the decoder are the easy kind: compressed bytes do not change, and archives already written are unaffected.
+
+## From experimental to stable
+
+A codec comes in as **experimental** when its encoder or format may still change. It loses the label, and the `00603` warning, when:
+
+- its format is frozen, or the bundled version has been producing the same bytes across releases;
+- it has had a stability release (or its author says the current one is it);
+- its damaged-input fuzzing in zpaq-std, under AddressSanitizer, is clean, and so is the ZPAQL decoder's in zpaq 7.15 (it must reject damaged data quickly, not take minutes);
+- it passes zpaq-std's battery and Windows 7 x64 and x86 in a release.
+
+kanzi (in pre54) and ultra-fast-lzma2 (in pre58) went this way.
