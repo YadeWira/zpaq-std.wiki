@@ -31,7 +31,21 @@ Any shape close to that works: zpaq-std wraps it. What matters:
 - **Thread-safe, no global state.** Several blocks are compressed and decompressed at the same time. If the library needs a one-time initialisation, say so (zpaq-std runs it once, safely).
 - **Safe on damaged input.** Decompressing a corrupted stream must fail cleanly: never write past the output buffer, never read past the input, never loop forever. zpaq-std fuzzes every codec with damaged blocks; this is where bundled libraries have failed before (a missing bounds update in an LZ decoder, a fixed iteration cap that cut real data).
 - **Global symbols with a prefix of their own.** zpaq-std links many libraries into one binary; two of them sharing internal names (as fast-lzma2 and its fork ultra-fast-lzma2 do) means renaming every symbol of one at build time.
-- **Plain C or C++, no dependencies.** zpaq-std has no system dependencies at all, so the library has to build from its own sources with the project's compilers (GCC and MinGW-w64, for x86_64, i686 and ARM64 Linux).
+- **No dependencies.** zpaq-std has no system dependencies at all, so the library has to build from its own sources, with no other library, crate or unit. It can be written in C, C++, Rust or Free Pascal; see [Languages](#languages).
+
+## Languages
+
+zpaq-std is written in C++, but a compressor does not have to be. It goes into the same binary, so whatever the language, it is called through a plain C interface (one compress and one decompress function, as above) and has to build for every target zpaq-std ships: Linux x86_64, Windows x64 and Windows x86, the Windows builds running on Windows 7 or later.
+
+- **C and C++** build with the project's compilers, GCC and MinGW-w64.
+- **Rust** builds with **Rust 1.77.2**, the last release whose Windows targets run on Windows 7, for `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-gnu` and `i686-pc-windows-gnu`. The crate is built as a `staticlib` and exports `extern "C"` functions. Two more conditions:
+  - no other crates (zpaq-std vendors nothing from crates.io);
+  - a panic must not abort the program: build with `panic = "unwind"` and catch it at the C boundary (`std::panic::catch_unwind`), returning an error. A damaged archive has to give an error message, not a crash.
+
+  If several Rust compressors come in, they are built as one crate, because two Rust static libraries in the same binary clash at link time; keep your code in a module that can live inside another crate.
+- **Free Pascal** builds with **Free Pascal 3.2.2**, for `x86_64-linux`, `x86_64-win64` and `i386-win32`. The code exports `cdecl` functions and uses no units beyond the RTL.
+
+Rust and Free Pascal are new here: the first compressor in each language also sets up its build in zpaq-std, so it takes longer to go in than a C one. [`codec_check`](#check-it-yourself-first) works the same way for them: its adapter is a few lines of C that call your exported functions, linked with your static library.
 
 ## Check it yourself first
 
