@@ -13,7 +13,7 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
 | old-format `-ma` blocks (no ZPAQL decoder: every codec up to pre23, bsc/lzh/ppmd until pre40–pre42) | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The old-format blocks carry a **post-processing type that no zpaq knows**, so other
@@ -53,6 +53,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:hs` | **ZPAQHS** | heatshrink, zpaq-std | 265 B | ~64 / 5.8 MB/s | 2–16 KB |
 | `-ma:lizard` 10–29 | **ZPAQLIZARD** | Lizard fastLZ4 + LIZv1, zpaq-std | 1,210 B | 70–95 / 10–12 MB/s | block + compressed |
 | `-ma:bzip2` | **ZPAQBZIP2** | bzip2 (libbzip2 1.0.8), zpaq-std | 1,964 B | ~17 / ~1 MB/s | compressed + 4 MB (H) |
+| `-ma:bz2` (experimental) | **ZPAQBZ2** | ZPAQBZIP2 + one instruction (same format) | 1,968 B | as ZPAQBZIP2 | as ZPAQBZIP2 |
 | `-ma:zstd` | **ZPAQZSTD** | zstd (RFC 8878), zpaq-std; Huff0 and FSE from ZPAQLIZARDH | 7,505 B | 47–70 / 3.5–4 MB/s | compressed + 128 KB + output |
 | `-ma:lzfse` | **ZPAQLZFSE** | lzfse (FSE + LZVN), zpaq-std | 4,931 B | ~48 / ~3.5 MB/s | compressed + 64 KB + output |
 | `-ma:lizard` 30–49 | **ZPAQLIZARDH** | the same + Huff0 (zstd's Huffman), zpaq-std | 3,651 B | 42–102 / 3–8.5 MB/s | block + compressed + 512 KB |
@@ -316,6 +317,13 @@ still runs it for them, exactly as before.
   without); zpaq-std decodes natively. Verified with zpaq 7.15 on 198 streams
   (22 inputs × levels 1–9), on concatenated streams and on 12 MB at levels 1, 5
   and 9; pre20 to pre34, zpaqfranz and zpaq 7.15 extract it identically.
+- **ZPAQBZ2** (`-ma:bz2`, experimental since v0.0.1-pre60): the stream that
+  [bz2-ng](https://github.com/tfenne/bz2-ng) writes, which is libbzip2's format
+  (byte for byte the same output). It is ZPAQBZIP2's program with one
+  instruction more (`r60 = 'N'`, read by nothing), so that bzip2 and bz2 each have
+  a decoder of their own: a block whose program had the size of a known one and
+  differed in a few bytes would be rejected as damaged. zpaq 7.15, pre59 and
+  pre60 extract levels 1, 5 and 9 identically.
 - **ZPAQZSTD** (`-ma:zstd`): the zstd frame as `ZSTD_compress` writes it, kept in
   M and decoded at the end, with the whole output in M behind it (matches look
   back into it). Raw, RLE and compressed blocks; raw, RLE, Huffman and treeless
