@@ -115,6 +115,30 @@ purpose). Releases are checked on a real Windows 7 SP1 before publishing.
   → clean → x86.
 - `-jN` is fine *within* one build; do not overlap targets.
 
+## Codecs as plugins: `make plugins`
+
+Since v0.0.1-pre61 the `-ma` codecs can also be built apart, like 7-Zip-zstd's codec
+DLLs. Each release has, per platform, a `-plugins.zip` next to the usual binary.
+
+```bash
+make clean && make plugins                                   # Linux: plugins/zpaq-std, plugins/codecs/*.so
+make clean && make plugins CROSS_COMPILE=x86_64-w64-mingw32- # Windows x64: .exe and codecs/*.dll
+make clean && make plugins CROSS_COMPILE=i686-w64-mingw32-   # Windows x86
+```
+
+- **`make clean` first, always.** On Linux every library is compiled
+  position-independent (`-fPIC`) for the plugins; the Makefile does not track
+  flags, so objects of the full build and of the plugin build must not mix.
+- The program leaves out every codec library and loads `codecs/<name>.dll|.so`
+  from its own folder, by absolute path, once at start-up (`LoadLibraryExW` with
+  `LOAD_WITH_ALTERED_SEARCH_PATH`, or `dlopen`).
+- A plugin is its adapter (`compressors/plug/zs_<name>.cpp`) linked with the
+  library's objects. On Windows it links its runtime statically, like the program,
+  and imports only `KERNEL32` and `msvcrt`.
+- Without a plugin: `00605!` when compressing with that codec; its blocks extract
+  through their ZPAQL decoder.
+- The interface: [`compressors/plug/README.md`](https://github.com/YadeWira/zpaq-std/blob/main/compressors/plug/README.md).
+
 ## Optional: `MOUNT=1`
 
 `zpaqfranz` 65.x brought a `mount` command (the archive as a read-only drive).

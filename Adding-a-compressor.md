@@ -45,7 +45,7 @@ zpaq-std is written in C++, but a compressor does not have to be. It goes into t
   If several Rust compressors come in, they are built as one crate, because two Rust static libraries in the same binary clash at link time; keep your code in a module that can live inside another crate.
 - **Free Pascal** builds with **Free Pascal 3.2.2**, for `x86_64-linux`, `x86_64-win64` and `i386-win32`. The code exports `cdecl` functions and uses no units beyond the RTL.
 
-Rust and Free Pascal are new here: the first compressor in each language also sets up its build in zpaq-std, so it takes longer to go in than a C one. [`codec_check`](#check-it-yourself-first) works the same way for them: its adapter is a few lines of C that call your exported functions, linked with your static library.
+Rust and Free Pascal are new here: the first compressor in each language also sets up its build in zpaq-std, so it takes longer to go in than a C one. Since v0.0.1-pre61 a codec can also be built as a plugin (`make plugins`, see [Building](Building#codecs-as-plugins-make-plugins)): a DLL or `.so` that exports `zpaqstd_codec_v1()`, which is the natural place for a Rust or Free Pascal library, since it is not linked into the C++ program. [`codec_check`](#check-it-yourself-first) works the same way for them: its adapter is a few lines of C that call your exported functions, linked with your static library.
 
 ## Check it yourself first
 
