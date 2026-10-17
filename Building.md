@@ -173,7 +173,9 @@ loads WinFsp at run time. Untested by us — verify it before relying on it.
    toolchain changed.
 7. `gh release create v<X.Y.Z> --title "zpaq-std v<X.Y.Z>"` with the binaries,
    the zips, `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`. Tags are
-   `vMAJOR.MINOR.PATCH` since 1.0.0 (see [[Home]]). Up to 1.0.0 they were
+   `vMAJOR.MINOR.PATCH` since 1.0.0 (see [[Home]]). A release candidate before a
+   release is published with `--prerelease` and tagged `vX.Y.Z-rcN` (e.g.
+   `v1.1.0-rc1`), with the title "zpaq-std vX.Y.Z-rcN". Up to 1.0.0 they were
    pre-releases, tagged `v0.0.1-pre<N>` and, before them, `v<zpaqfranz-base>-pre<N>`.
 
 **Never pack the binaries with UPX** (or any packer): it is not bit-exact, and the

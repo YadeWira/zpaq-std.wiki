@@ -12,7 +12,8 @@ public-domain zpaq 7.15. Latest builds: **[Releases](https://github.com/YadeWira
 
 **Version numbers** are `MAJOR.MINOR.PATCH`: MAJOR for big changes in zpaq-std
 itself, MINOR for a small update of the zpaqfranz base or a small new feature,
-PATCH for bug fixes. 1.0.0 is the first stable release; the `0.0.1-preNN` and
+PATCH for bug fixes. Release candidates before a release are tagged
+`vX.Y.Z-rcN` (pre-releases). 1.0.0 is the first stable release; the `0.0.1-preNN` and
 `v65.4m-preNN` tags before it were pre-releases.
 
 Think of it as a single-file "Time Machine": every run only adds the deltas, so
