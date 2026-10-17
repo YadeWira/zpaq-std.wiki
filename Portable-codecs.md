@@ -1,6 +1,6 @@
 # Portable codecs
 
-**All 25 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+**All 26 `-ma` switches write archives that any zpaq extracts.** A zpaq block
 can carry its own decompressor as a ZPAQL program (the post-processor), and every
 zpaq that follows the specification runs it without knowing what algorithm it is —
 that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each

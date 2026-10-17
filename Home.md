@@ -1,14 +1,19 @@
 # zpaq-std wiki
 
 **zpaq-std** — a deduplicated, versioned, append-only archiver maintained as a
-C++ program with **19 bundled compression libraries** plus the LZ4 and LZAV that
-zpaqfranz embeds (25 `-ma` switches, **every one of them opening in any zpaq**) and
+C++ program with **20 bundled compression libraries** plus the LZ4 and LZAV that
+zpaqfranz embeds (26 `-ma` switches, **every one of them opening in any zpaq**) and
 **zero system dependencies**: every flag works with nothing installed on the host.
 
 A personal fork by [YadeWira](https://github.com/YadeWira), based on Franco
 Corbelli's [`zpaqfranz`](https://github.com/fcorbelli/zpaqfranz) — currently on
-its **65.4** release (65.4m) — derived in turn from Matt Mahoney's public-domain zpaq
-7.15. Latest builds: **[Releases](https://github.com/YadeWira/zpaq-std/releases)**.
+its **65.4** release (65.4m, the "open" build) — derived in turn from Matt Mahoney's
+public-domain zpaq 7.15. Latest builds: **[Releases](https://github.com/YadeWira/zpaq-std/releases)**.
+
+**Version numbers** are `MAJOR.MINOR.PATCH`: MAJOR for big changes in zpaq-std
+itself, MINOR for a small update of the zpaqfranz base or a small new feature,
+PATCH for bug fixes. 1.0.0 is the first stable release; the `0.0.1-preNN` and
+`v65.4m-preNN` tags before it were pre-releases.
 
 Think of it as a single-file "Time Machine": every run only adds the deltas, so
 5 daily backups of the same data cost roughly the space of 1, not 5×. The
@@ -19,7 +24,7 @@ was actually added.
 
 - **[[Usage]]** — commands (`a` / `x` / `l` / `t`), core flags, the `-ma:`
   external compressors, and **what `-ma` costs in portability**.
-- **[[Portable codecs|Portable-codecs]]** — the ZPAQL decoders that let all 25
+- **[[Portable codecs|Portable-codecs]]** — the ZPAQL decoders that let all 26
   `-ma` switches open in any zpaq: how each works, its size, speed and tests.
 - **[[Building]]** — Linux and Windows (x64/x86) builds, Makefile targets, the
   optional `mount` switch, and the release procedure.

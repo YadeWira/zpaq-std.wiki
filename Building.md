@@ -161,14 +161,20 @@ loads WinFsp at run time. Untested by us — verify it before relying on it.
 1. `make clean && make` → `zpaq-std-<ver>-linux-x64`
 2. `make clean && make CROSS_COMPILE=x86_64-w64-mingw32-` → `…-windows-x64.exe`
 3. `make clean && make CROSS_COMPILE=i686-w64-mingw32-` → `…-windows-x86.exe`
-4. `sha256sum` all three into `SHA256SUMS.txt`
-5. Run the verification battery (`test/testlab/`) on the exact binaries, plus a
+4. For each platform, `make clean && make [CROSS_COMPILE=...] plugins` →
+   `…-<platform>-plugins.zip` (the core program, `codecs/`, `LICENSE` and
+   `THIRD-PARTY-LICENSES.txt`; fixed dates and order, so the zip is reproducible)
+5. `python3 tools/third_party_licenses.py > THIRD-PARTY-LICENSES.txt`, then
+   `sha256sum` the binaries and zips into `SHA256SUMS.txt`
+6. Run the verification battery (`test/testlab/`) on the exact binaries, plus a
    pass on real Windows 7 for the two `.exe`. **All three builds are
    reproducible**, so "the published binary is the one that was tested" is a
    `sha256sum` comparison — if a rebuild gives a different hash, the source or the
    toolchain changed.
-6. `gh release create <tag> --prerelease` with the four files. Tags are
-   `v<zpaqfranz-base>-pre<N>`, e.g. `v65.2k-pre22`.
+7. `gh release create v<X.Y.Z> --title "zpaq-std v<X.Y.Z>"` with the binaries,
+   the zips, `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`. Tags are
+   `vMAJOR.MINOR.PATCH` since 1.0.0 (see [[Home]]). Up to 1.0.0 they were
+   pre-releases, tagged `v0.0.1-pre<N>` and, before them, `v<zpaqfranz-base>-pre<N>`.
 
 **Never pack the binaries with UPX** (or any packer): it is not bit-exact, and the
 whole verification relies on comparing binaries and archives byte for byte.

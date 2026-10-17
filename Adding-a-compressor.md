@@ -112,7 +112,7 @@ The same process every codec so far went through:
 3. The ZPAQL decoder is generated from it and checked against both, on hundreds of streams at every level.
 4. The codec is wired into `-ma`, and zpaq-std's battery runs: round trips of every command and switch, damaged archives, stress, and cross-reading by zpaq 7.15, zpaqfranz and older zpaq-std versions.
 5. It is built for Linux x64 and Windows x64 and x86, and tested on real Windows 7.
-6. It ships as a pre-release, marked experimental if its format may still change. You are credited in the release notes, the README and the [CONTRIBUTORS](https://github.com/YadeWira/zpaq-std/blob/main/CONTRIBUTORS) file.
+6. It ships in the next release, marked experimental if its format may still change. You are credited in the release notes, the README and the [CONTRIBUTORS](https://github.com/YadeWira/zpaq-std/blob/main/CONTRIBUTORS) file.
 
 ## When a bug is found
 
