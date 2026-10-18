@@ -82,7 +82,8 @@ an LZ5 block decoder written in ZPAQL, and every `-ma:lz5` block carries it:
 One decoder serves the three LZ5 switches, because `lz5`, `lz5hc` and `lz5f`
 write the same block format. Since 65.4m-pre56 they compress with
 [lz5-ex](https://github.com/YadeWira/lz5-ex), a fork of LZ5 1.5 that writes that same
-format (two out-of-bounds reads of LZ5 1.5 fixed; since pre58, lz5-ex 1.5.2, whose
+format (two out-of-bounds reads of LZ5 1.5 fixed; since pre58, lz5-ex 1.5.2, and 1.5.3 since
+1.0.1 with the same code, whose
 decoder also checks match offsets by distance and whose HC levels compress faster):
 ZPAQLZ5 did not change, and it decodes the blocks of both, checked with
 zpaq 7.15 on 180 combinations and on Windows 7. lz6's portable profile is that format too (LZ5 v1.5,
