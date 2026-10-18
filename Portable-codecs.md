@@ -1,6 +1,6 @@
 # Portable codecs
 
-**All 26 `-ma` switches write archives that any zpaq extracts.** A zpaq block
+**All 27 `-ma` switches write archives that any zpaq extracts.** A zpaq block
 can carry its own decompressor as a ZPAQL program (the post-processor), and every
 zpaq that follows the specification runs it without knowing what algorithm it is —
 that is how zpaq's own `-m1`/`-m2` work. zpaq-std writes such a program for each
@@ -13,7 +13,7 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd | **extracts correctly** | **extracts correctly** |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd, sylz | **extracts correctly** | **extracts correctly** |
 | old-format `-ma` blocks (no ZPAQL decoder: every codec up to pre23, bsc/lzh/ppmd until pre40–pre42) | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The old-format blocks carry a **post-processing type that no zpaq knows**, so other
@@ -54,6 +54,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lizard` 10–29 | **ZPAQLIZARD** | Lizard fastLZ4 + LIZv1, zpaq-std | 1,210 B | 70–95 / 10–12 MB/s | block + compressed |
 | `-ma:bzip2` | **ZPAQBZIP2** | bzip2 (libbzip2 1.0.8), zpaq-std | 1,964 B | ~17 / ~1 MB/s | compressed + 4 MB (H) |
 | `-ma:bz2` (experimental) | **ZPAQBZ2** | ZPAQBZIP2 + one instruction (same format) | 1,968 B | as ZPAQBZIP2 | as ZPAQBZIP2 |
+| `-ma:sylz` (experimental, plugin only) | **ZPAQSYLZ** | sylz format v2 (syc v0.2.2), generated from sylz's token table | ~1.9 KB | 60 / 7.8 MB/s | H: 4 bytes × (256 + control stream), about 3 × the block at most; M 128 KB |
 | `-ma:zstd` | **ZPAQZSTD** | zstd (RFC 8878), zpaq-std; Huff0 and FSE from ZPAQLIZARDH | 7,505 B | 47–70 / 3.5–4 MB/s | compressed + 128 KB + output |
 | `-ma:lzfse` | **ZPAQLZFSE** | lzfse (FSE + LZVN), zpaq-std | 4,931 B | ~48 / ~3.5 MB/s | compressed + 64 KB + output |
 | `-ma:lizard` 30–49 | **ZPAQLIZARDH** | the same + Huff0 (zstd's Huffman), zpaq-std | 3,651 B | 42–102 / 3–8.5 MB/s | block + compressed + 512 KB |
@@ -325,6 +326,17 @@ still runs it for them, exactly as before.
   a decoder of their own: a block whose program had the size of a known one and
   differed in a few bytes would be rejected as damaged. zpaq 7.15, pre59 and
   pre60 extract levels 1, 5 and 9 identically.
+- **ZPAQSYLZ** (`-ma:sylz`, experimental): [sylz](https://github.com/YadeWira/syc)
+  format v2, a fast LZ in Free Pascal that ships only as a plugin. The block is a
+  control stream (a token indexing a 256-entry table, a 16-bit offset, length
+  extensions) and a literal stream; the decoder keeps the control stream in H and
+  decodes as the literals arrive. Generated from sylz's `SYLZ_TOKENS` by
+  `compressors/zpaqsylz/gen_zpaqsylz.py`. zpaq-std puts the original size before
+  the block and the decoder never writes past it: a damaged block ends at once
+  (a crafted 1 MB block that would write 255 MB stops after the original size). The
+  tag is `sylz2`: the native shortcut is taken only with a plugin that writes format
+  v2, so a later format gets ZPAQSYLZ3 next to this one. zpaq 7.15, zpaqfranz 65.4m
+  and 65.11 extract levels 1, 6 and 12 identically, on Linux and from Windows 7.
 - **ZPAQZSTD** (`-ma:zstd`): the zstd frame as `ZSTD_compress` writes it, kept in
   M and decoded at the end, with the whole output in M behind it (matches look
   back into it). Raw, RLE and compressed blocks; raw, RLE, Huffman and treeless

@@ -35,17 +35,18 @@ Any shape close to that works: zpaq-std wraps it. What matters:
 
 ## Languages
 
-zpaq-std is written in C++, but a compressor does not have to be. It goes into the same binary, so whatever the language, it is called through a plain C interface (one compress and one decompress function, as above) and has to build for every target zpaq-std ships: Linux x86_64, Windows x64 and Windows x86, the Windows builds running on Windows 7 or later.
+zpaq-std is written in C++, but a compressor does not have to be. Whatever the language, it is called through a plain C interface (one compress and one decompress function, as above) and has to build for every target zpaq-std ships: Linux x86_64, Windows x64 and Windows x86, the Windows builds running on Windows 7 or later.
+
+**A compressor in Rust or Free Pascal is always a plugin, never part of the program.** C and C++ compressors are linked into the full binary (and are plugins too in the plugins download); a Rust or Free Pascal one ships only as `codecs/<name>.dll` or `.so`, which both builds load. The release has an `extra-codecs` download with these plugins, to put next to the full program. Its blocks still carry a ZPAQL decoder inside zpaq-std, so any zpaq reads them without the plugin. sylz (Free Pascal) went in this way.
 
 - **C and C++** build with the project's compilers, GCC and MinGW-w64.
-- **Rust** builds with **Rust 1.77.2**, the last release whose Windows targets run on Windows 7, for `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-gnu` and `i686-pc-windows-gnu`. The crate is built as a `staticlib` and exports `extern "C"` functions. Two more conditions:
+- **Rust** builds with **Rust 1.77.2**, the last release whose Windows targets run on Windows 7, for `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-gnu` and `i686-pc-windows-gnu`. The crate is built as a `cdylib` (the plugin) and exports `zpaqstd_codec_v1`. Two more conditions:
   - no other crates (zpaq-std vendors nothing from crates.io);
   - a panic must not abort the program: build with `panic = "unwind"` and catch it at the C boundary (`std::panic::catch_unwind`), returning an error. A damaged archive has to give an error message, not a crash.
 
-  If several Rust compressors come in, they are built as one crate, because two Rust static libraries in the same binary clash at link time; keep your code in a module that can live inside another crate.
-- **Free Pascal** builds with **Free Pascal 3.2.2**, for `x86_64-linux`, `x86_64-win64` and `i386-win32`. The code exports `cdecl` functions and uses no units beyond the RTL.
+- **Free Pascal** builds with **Free Pascal 3.2.2**, for `x86_64-linux`, `x86_64-win64` and `i386-win32`, as a `library` that exports `zpaqstd_codec_v1` (`cdecl`) and uses no units beyond the RTL. `make fpc-plugins` builds it; for Windows x86 it takes a cross `ppc386` (see [Building](Building)).
 
-Rust and Free Pascal are new here: the first compressor in each language also sets up its build in zpaq-std, so it takes longer to go in than a C one. Since v0.0.1-pre61 every codec is also built as a plugin (`make plugins`, see [Building](Building#codecs-as-plugins-make-plugins)): a DLL or `.so` that exports `zpaqstd_codec_v1()`. The full binary still links every codec, so a Rust or Free Pascal library has to link there too; the plugin interface is the same C one, so the adapter is written once. [`codec_check`](#check-it-yourself-first) works the same way for them: its adapter is a few lines of C that call your exported functions, linked with your static library.
+Rust and Free Pascal are newer here: the first compressor in each language also sets up its build in zpaq-std, so it takes longer to go in than a C one (Free Pascal's is in place since sylz). Every codec is also built as a plugin (`make plugins`, see [Building](Building#codecs-as-plugins-make-plugins)): a DLL or `.so` that exports `zpaqstd_codec_v1()`, the same C interface in any language. [`codec_check`](#check-it-yourself-first) works the same way for them: its adapter is a few lines of C that call your exported functions.
 
 ## Check it yourself first
 

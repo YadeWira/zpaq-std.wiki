@@ -123,8 +123,22 @@ DLLs. Each release has, per platform, a `-plugins.zip` next to the usual binary.
 ```bash
 make clean && make plugins                                   # Linux: plugins/zpaq-std, plugins/codecs/*.so
 make clean && make plugins CROSS_COMPILE=x86_64-w64-mingw32- # Windows x64: .exe and codecs/*.dll
-make clean && make plugins CROSS_COMPILE=i686-w64-mingw32-   # Windows x86
+make clean && make plugins CROSS_COMPILE=i686-w64-mingw32- \
+     FPC=$X/compiler/ppc386 FPCUNITS=-Fu$X/rtl/units/i386-win32  # Windows x86
 ```
+
+### Free Pascal and Rust codecs: always plugins
+
+A codec in Free Pascal or Rust is never linked into the program: both builds load it
+from `codecs/` (today sylz). `make fpc-plugins` builds just those, into
+`plugins/codecs/`, for the `extra-codecs` download that goes next to the full
+program; `make plugins` builds them with the rest. They need **Free Pascal 3.2.2**
+(`fpc`, with the x86_64-linux and x86_64-win64 units). For Windows x86 they need a
+cross `ppc386` and its i386-win32 RTL, built from Debian's `fpc-source` without
+installing anything, as in syc's
+[Building: Cross compilers](https://github.com/YadeWira/syc/wiki/Building) (`$X`
+above is that source tree). The plugins are reproducible, and the same bytes as
+syc's own release builds of sylz.
 
 - **`make clean` first, always.** On Linux every library is compiled
   position-independent (`-fPIC`) for the plugins; the Makefile does not track
@@ -161,7 +175,9 @@ loads WinFsp at run time. Untested by us — verify it before relying on it.
 1. `make clean && make` → `zpaq-std-<ver>-linux-x64`
 2. `make clean && make CROSS_COMPILE=x86_64-w64-mingw32-` → `…-windows-x64.exe`
 3. `make clean && make CROSS_COMPILE=i686-w64-mingw32-` → `…-windows-x86.exe`
-4. For each platform, `make clean && make [CROSS_COMPILE=...] plugins` →
+4. For each platform, `make [CROSS_COMPILE=...] fpc-plugins` → `…-<platform>-extra-codecs.zip`
+   (`codecs/` with the Free Pascal and Rust codecs, `LICENSE` and the licences), and
+   `make clean && make [CROSS_COMPILE=...] plugins` →
    `…-<platform>-plugins.zip` (the core program, `codecs/`, `LICENSE` and
    `THIRD-PARTY-LICENSES.txt`; fixed dates and order, so the zip is reproducible)
 5. `python3 tools/third_party_licenses.py > THIRD-PARTY-LICENSES.txt`, then
