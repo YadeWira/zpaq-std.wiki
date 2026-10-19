@@ -75,7 +75,7 @@ original by more than 16 bytes, the block is stored natively instead.
 
 The codecs: `lz4` / `lz4hc` / `lz4f`, `zstd`, `flzma2`, `lz5` / `lz5hc` / `lz5f`,
 `lzma`, `lizard`, `bzip2`, `bzip3`, `brotli`, `snappy`, `deflate`, `lz`, `lzav`,
-`hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, `kanzi`, `uflzma2`, and the experimental `lz6`, `bz2` and `sylz` (sylz only as a plugin, `codecs/sylz.dll` or `.so`).
+`hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, `kanzi`, `uflzma2`, and the experimental `lz6`, `bz2`, `zxc` and `sylz` (sylz only as a plugin, `codecs/sylz.dll` or `.so`; its levels are 0 to 10, 0 the fastest).
 
 **Ranges, defaults and versions live in one place only:** the
 [`-ma` table in the README](https://github.com/YadeWira/zpaq-std#external-compression--maalgon).
@@ -102,7 +102,7 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Portability
 
-**All 27 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
+**All 28 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
 zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` and `-ma:lzav` are zpaqfranz's
 `-m6` and `-m7`; `-turbo` works with every `-ma` codec. The details are on
 [[Portable codecs|Portable-codecs]].
