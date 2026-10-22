@@ -69,13 +69,15 @@ refuse that `x` command (`71386!`) instead.
 
 ## External compression: `-ma:algo:N`
 
-Pick **which bundled codec** compresses each block. Nothing to install — all 20
+Pick **which bundled codec** compresses each block. Nothing to install — all 21
 libraries live under `compressors/`. If the external pass would not beat the
 original by more than 16 bytes, the block is stored natively instead.
 
 The codecs: `lz4` / `lz4hc` / `lz4f`, `zstd`, `flzma2`, `lz5` / `lz5hc` / `lz5f`,
 `lzma`, `lizard`, `bzip2`, `bzip3`, `brotli`, `snappy`, `deflate`, `lz`, `lzav`,
 `hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, `kanzi`, `uflzma2`, and the experimental `lz6`, `bz2`, `zxc` and `sylz` (sylz only as a plugin, `codecs/sylz.dll` or `.so`; its levels are 0 to 10, 0 the fastest).
+
+Codecs that are not part of zpaq-std can be used from a plugin in `codecs/` without rebuilding: `-mae:<file>:<codec>[:<level>]` for finished external codecs (it requires the codec's ZPAQL decoder and warns that the codec is not official) and `-mat:...` to test one while writing it (it shows every block's sizes and times and checks both decoders). See [[Adding a compressor|Adding-a-compressor]].
 
 **Ranges, defaults and versions live in one place only:** the
 [`-ma` table in the README](https://github.com/YadeWira/zpaq-std#external-compression--maalgon).

@@ -54,7 +54,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lizard` 10–29 | **ZPAQLIZARD** | Lizard fastLZ4 + LIZv1, zpaq-std | 1,210 B | 70–95 / 10–12 MB/s | block + compressed |
 | `-ma:bzip2` | **ZPAQBZIP2** | bzip2 (libbzip2 1.0.8), zpaq-std | 1,964 B | ~17 / ~1 MB/s | compressed + 4 MB (H) |
 | `-ma:bz2` (experimental) | **ZPAQBZ2** | ZPAQBZIP2 + one instruction (same format) | 1,968 B | as ZPAQBZIP2 | as ZPAQBZIP2 |
-| `-ma:sylz` (experimental, plugin only) | **ZPAQSYLZ** | sylz format v2 (syc v0.2.2), generated from sylz's token table | ~1.9 KB | 60 / 7.8 MB/s | H: 4 bytes × (256 + control stream), about 3 × the block at most; M 128 KB |
+| `-ma:sylz` (experimental, plugin only) | **ZPAQSYLZ** | sylz format v2 (syc v0.2.7), generated from sylz's token table | ~1.9 KB | 60 / 7.8 MB/s | H: 4 bytes × (256 + control stream), about 3 × the block at most; M 128 KB |
 | `-ma:zxc` (experimental) | **ZPAQZXC** | zxc format 9 (zxc 0.15.0): RAW, GLO and GHI blocks, RLE and PivCo Huffman literals, Huffman tokens | 4,804 B | 58–73 / 11–12 MB/s at level 3; 27–33 / 1.2–1.6 MB/s at level 7 | the segment, two zxc blocks (512 KB each) and the output; H 4096 words |
 | `-ma:zstd` | **ZPAQZSTD** | zstd (RFC 8878), zpaq-std; Huff0 and FSE from ZPAQLIZARDH | 7,505 B | 47–70 / 3.5–4 MB/s | compressed + 128 KB + output |
 | `-ma:lzfse` | **ZPAQLZFSE** | lzfse (FSE + LZVN), zpaq-std | 4,931 B | ~48 / ~3.5 MB/s | compressed + 64 KB + output |
