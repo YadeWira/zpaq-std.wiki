@@ -54,6 +54,38 @@ Rust and Free Pascal are newer here: the first compressor in each language also 
 
 It is not required, but a codec that passes it skips the slowest part of the review. Paste its last lines in the proposal.
 
+## Try it inside zpaq-std: -mat and -mae
+
+Since 1.3.0 a codec can be used in real archives **without rebuilding zpaq-std**.
+Build it as a plugin (the interface in
+[`compressors/plug/zs_codec.h`](https://github.com/YadeWira/zpaq-std/blob/main/compressors/plug/zs_codec.h)),
+put it in `codecs/` next to zpaq-std, and name it without the extension:
+
+```
+zpaq-std a test.zpaq files -mat:<file>:<codec>[:<level>]     test
+zpaq-std a data.zpaq files -mae:<file>:<codec>[:<level>]     external, for a finished codec
+```
+
+- One file may hold several codecs: export `zpaqstd_codecs_v1(int i)`, returning the
+  i-th one, or NULL past the last.
+- Give your ZPAQL decoder through `data(ZS_DATA_ZPAQL, &size)`: a whole configuration
+  as text. It decodes a segment made of the original size (u32 little endian) and
+  what your `compress()` wrote, and must output exactly the original bytes; `$1` and
+  `$2` in it are log2 of the segment and of the original size, rounded up.
+- **`-mat`** shows your plugin and every block: sizes, ratio, times, and each block
+  decoded back by your plugin and by your ZPAQL and compared. It works without a
+  ZPAQL decoder too, so you can try the compressor first; for safety those blocks
+  then carry a decoder that writes nothing, so another zpaq reports them damaged
+  instead of giving back wrong data, and only zpaq-std with your plugin extracts them.
+- **`-mae`** is for a finished codec: it needs your ZPAQL decoder (so the archive opens
+  in any zpaq, whatever happens to the plugin), and zpaq-std warns that it is not an
+  official codec and that its support is not guaranteed.
+
+[`tools/plugin_example/zs_example.c`](https://github.com/YadeWira/zpaq-std/blob/main/tools/plugin_example/zs_example.c)
+is a complete plugin with two codecs, one with its ZPAQL decoder and one without.
+A codec that passes `-mat` (with `OK` from both decoders on your files) is most of
+the way to becoming an official `-ma` codec.
+
 ## Format stability
 
 Every block carries a frozen copy of its decoder. So:
