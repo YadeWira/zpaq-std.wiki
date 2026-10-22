@@ -55,7 +55,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:bzip2` | **ZPAQBZIP2** | bzip2 (libbzip2 1.0.8), zpaq-std | 1,964 B | ~17 / ~1 MB/s | compressed + 4 MB (H) |
 | `-ma:bz2` (experimental) | **ZPAQBZ2** | ZPAQBZIP2 + one instruction (same format) | 1,968 B | as ZPAQBZIP2 | as ZPAQBZIP2 |
 | `-ma:sylz` (experimental, plugin only) | **ZPAQSYLZ** | sylz format v2 (syc v0.2.7), generated from sylz's token table | ~1.9 KB | 60 / 7.8 MB/s | H: 4 bytes × (256 + control stream), about 3 × the block at most; M 128 KB |
-| `-ma:zxc` (experimental) | **ZPAQZXC** | zxc format 9 (zxc 0.15.0): RAW, GLO and GHI blocks, RLE and PivCo Huffman literals, Huffman tokens | 4,804 B | 58–73 / 11–12 MB/s at level 3; 27–33 / 1.2–1.6 MB/s at level 7 | the segment, two zxc blocks (512 KB each) and the output; H 4096 words |
+| `-ma:zxc` | **ZPAQZXC** | zxc format 9 (zxc 0.15.0): RAW, GLO and GHI blocks, RLE and PivCo Huffman literals, Huffman tokens | 4,804 B | 58–73 / 11–12 MB/s at level 3; 27–33 / 1.2–1.6 MB/s at level 7 | the segment, two zxc blocks (512 KB each) and the output; H 4096 words |
 | `-ma:zstd` | **ZPAQZSTD** | zstd (RFC 8878), zpaq-std; Huff0 and FSE from ZPAQLIZARDH | 7,505 B | 47–70 / 3.5–4 MB/s | compressed + 128 KB + output |
 | `-ma:lzfse` | **ZPAQLZFSE** | lzfse (FSE + LZVN), zpaq-std | 4,931 B | ~48 / ~3.5 MB/s | compressed + 64 KB + output |
 | `-ma:lizard` 30–49 | **ZPAQLIZARDH** | the same + Huff0 (zstd's Huffman), zpaq-std | 3,651 B | 42–102 / 3–8.5 MB/s | block + compressed + 512 KB |
@@ -338,7 +338,7 @@ still runs it for them, exactly as before.
   tag is `sylz2`: the native shortcut is taken only with a plugin that writes format
   v2, so a later format gets ZPAQSYLZ3 next to this one. zpaq 7.15, zpaqfranz 65.4m
   and 65.11 extract levels 1, 6 and 12 identically, on Linux and from Windows 7.
-- **ZPAQZXC** (`-ma:zxc`, experimental since 1.2.0): one
+- **ZPAQZXC** (`-ma:zxc`, since 1.2.0; stable since 2026-10-21): one
   [zxc](https://github.com/hellobertrand/zxc) frame (format 9, no dictionary) per
   block, kept in M and decoded at the end: RAW, GLO and GHI blocks, literals raw, RLE or
   Huffman, tokens raw or Huffman (level 7). zxc's Huffman uses the PivCo layout (bits
@@ -348,7 +348,12 @@ still runs it for them, exactly as before.
   from zxc's specification and checked against the library: 574 blocks (82 files ×
   levels 1–7) identical. The original size goes in front and the decoder never writes
   past it; the Huffman code lengths must satisfy Kraft before a tree is built. 600
-  damaged frames end in at most 0.03 s. The tag is `zxc9`.
+  damaged frames end in at most 0.03 s. The tag is `zxc9`. Before it left
+  experimental: blocks of 16, 67 and 163 MB at every level, extracted identically by
+  zpaq 7.15, zpaqfranz, and zpaq-std natively and through the ZPAQL; 1,424 real files
+  (13 kinds, 503 MB) at every level, the same; 33,600 damaged blocks, none hanging
+  and none writing past the original size; the library under AddressSanitizer,
+  236,800 blocks; and Windows 7 x64 and x86, a 64 MB block included.
 - **ZPAQZSTD** (`-ma:zstd`): the zstd frame as `ZSTD_compress` writes it, kept in
   M and decoded at the end, with the whole output in M behind it (matches look
   back into it). Raw, RLE and compressed blocks; raw, RLE, Huffman and treeless
