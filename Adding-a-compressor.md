@@ -155,11 +155,12 @@ Fixes that only touch the decoder are the easy kind: compressed bytes do not cha
 
 ## From experimental to stable
 
-A codec comes in as **experimental** when its encoder or format may still change. It loses the label, and the `00603` warning, when:
+A codec comes in as **experimental** while its encoder or format may still change. It loses the label, and the `00603` warning, when:
 
-- its format is frozen, or the bundled version has been producing the same bytes across releases;
-- it has had a stability release (or its author says the current one is it);
-- its damaged-input fuzzing in zpaq-std, under AddressSanitizer, is clean, and so is the ZPAQL decoder's in zpaq 7.15 (it must reject damaged data quickly, not take minutes);
-- it passes zpaq-std's battery and Windows 7 x64 and x86 in a release.
+- its damaged-input fuzzing in zpaq-std, under AddressSanitizer, is clean, and so is the ZPAQL decoder's (it must reject damaged data quickly, never hang, never write past the original size);
+- it round-trips at every level on a large set of real files and on big blocks (the 16 MB and larger blocks of `-m` levels 4 and up), extracted identically by zpaq-std, zpaq 7.15 and zpaqfranz, natively and through its ZPAQL;
+- it passes zpaq-std's battery and Windows 7 x64 and x86.
 
-kanzi (in pre54) and ultra-fast-lzma2 (in pre58) went this way.
+A frozen format is not required: each format of a codec gets its own ZPAQL decoder and its own tag (`zxc9`, `sylz2`), so a later format never makes older archives unreadable. What a format change does bring is a different output from that codec in a later zpaq-std release, as a new zstd or brotli version can.
+
+kanzi (in pre54), ultra-fast-lzma2 (in pre58) and zxc (after 1.3.0) went this way.
