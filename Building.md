@@ -29,7 +29,8 @@ compressors/
 ├── zpaqlzfse/    ZPAQLZFSE, and gen.py that generates it
 ├── zpaqbrotli/   ZPAQBROTLI, and gen.py that generates it
 ├── zpaqbzip3/    ZPAQBZIP3, and gen.py that generates it
-├── zpaqlzham/    ZPAQLZHAM, gen.py that generates it, and ref.py (Python reference)
+├── zpaqlzham/    ZPAQLZHAM (the alpha format, read only), gen.py and ref.py
+├── zpaqlzham10/  ZPAQLZHAM10 (LZHAM 1.0), gen.py that generates it, and ref.py
 ├── zpaqbsc/      ZPAQBSC and its data prefix, gen.py and ref.py
 ├── zpaqppmd/     ZPAQPPMD, gen.py and ref.py
 ├── lizard/      10 src + 26 h
@@ -40,9 +41,9 @@ compressors/
 ├── libdeflate/  11 src + 28 h   (ebiggers, MIT)
 ├── lzlib/        7 src +  7 h   (lzip, BSD-2)
 ├── hs/           3 src +  5 h   (+ hs_wrapper.c glue)
-├── lzfse/        7 src +  7 h   (+lzvn helpers)
+├── lzfse/        7 src +  7 h   (lzfse-ex, + lzvn helpers)
 ├── bsc/         12 src + 15 h   (+libsais)
-├── lzham/       20 src + 29 h   (richgel999)
+├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 
