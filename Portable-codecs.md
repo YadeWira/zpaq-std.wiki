@@ -468,6 +468,9 @@ With ZPAQPPMD every `-ma` codec is portable.
 
 ## The `-sa` codecs: PJA's decoders
 
+**Experimental, not recommended yet.** PJA is new: until it has had more use, keep
+another copy of what you archive with `-sa`.
+
 `-sa` (since 1.7.0) is portable too, but its decoders are not zpaq-std's: they come
 from [PJA](https://github.com/YadeWira/PJA), the codec's own project, which wrote
 them in ZPAQL and froze them with its version 0.0.1. zpaq-std writes them into the
