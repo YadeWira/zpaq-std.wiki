@@ -50,7 +50,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
 | `-ma:lzav` | **= `-m7`** | LZAV format 3, zpaqfranz 65.3 | — | — | the block |
 | `-ma:deflate` | **ZPAQDEFLATE** | raw DEFLATE, zpaq-std (puff's method) | 2,898 B | 35–54 / 2.1–2.7 MB/s | block + compressed |
-| `-ma:hs` | **ZPAQHS** | heatshrink, zpaq-std | 265 B | ~64 / 5.8 MB/s | 2–16 KB |
+| `-ma:hs` | **ZPAQHS** | heatshrink (heatshrink-ex), zpaq-std | 265 B | ~64 / 5.8 MB/s | 2–16 KB |
 | `-ma:lizard` 10–29 | **ZPAQLIZARD** | Lizard fastLZ4 + LIZv1, zpaq-std | 1,210 B | 70–95 / 10–12 MB/s | block + compressed |
 | `-ma:bzip2` | **ZPAQBZIP2** | bzip2 (libbzip2 1.0.8), zpaq-std | 1,964 B | ~17 / ~1 MB/s | compressed + 4 MB (H) |
 | `-ma:bz2` (experimental) | **ZPAQBZ2** | ZPAQBZIP2 + one instruction (same format) | 1,968 B | as ZPAQBZIP2 | as ZPAQBZIP2 |
@@ -465,6 +465,31 @@ Archives written by older versions with these codecs (non-portable, the
   glueing); pre20 to pre41, zpaqfranz and zpaq 7.15 extract it identically.
 
 With ZPAQPPMD every `-ma` codec is portable.
+
+## The `-sa` codecs: PJA's decoders
+
+`-sa` (since 1.7.0) is portable too, but its decoders are not zpaq-std's: they come
+from [PJA](https://github.com/YadeWira/PJA), the codec's own project, which wrote
+them in ZPAQL and froze them with its version 0.0.1. zpaq-std writes them into the
+blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
+
+| codec | what | ZPAQL (bytecode) | memory |
+|---|---|---|---|
+| `pja` | JPEG: Huffman and arithmetic, sequential and progressive | 62,294 B | H sized per block by the codec (`$3`) |
+| `pjals` | JPEG-LS: lossless and near-lossless, any interleave | 55,989 B | the same |
+
+- **Speed in other zpaqs:** PJA models every coefficient, so its decoders are slow:
+  22 MB of photos take about a minute in zpaq 7.15 or in zpaq-std without the
+  plugin, against 6 s with it.
+- **Several files per block:** the decoders start afresh at the end of each segment
+  (`ZS_QUERY_SEGMENTS`), so zpaq-std puts consecutive photos into one block, one
+  segment each, and the 60 KB decoder is written once per block instead of once
+  per photo. Those blocks are tagged `zpaqstd-sm<e|t>:`; zpaq-std 1.4.0 to 1.6.0 do
+  not know the tag and run the block's ZPAQL, which reads them correctly.
+- **Checked:** 79 JPEG and JPEG-LS files of the corpus, with one file per block and
+  several, extract identically with zpaq 7.15, zpaq-std with and without the
+  plugin, and zpaq-std 1.6.0 with the plugin; PJA's own test covers JPEG of every
+  kind, MPO and JPEG-LS of every interleave on Windows 10 x64 and x86.
 
 
 ## Upgrading
