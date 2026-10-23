@@ -6,6 +6,7 @@
 - [[Adding a compressor|Adding-a-compressor]]
 - [[Building]]
 - [[Internals]]
+- [[Verification]]
 - [[Removed features|ytool-Precompressor]]
 
 ---

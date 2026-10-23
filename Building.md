@@ -120,6 +120,20 @@ purpose). Releases are checked on a real Windows 7 SP1 before publishing.
 
 ## Codecs as plugins: `make plugins`
 
+Each release has, per platform:
+
+| Download | What it is |
+|---|---|
+| `zpaq-std-<version>-<platform>` | the full program, every C/C++ codec inside |
+| `...-extra-codecs.zip` | `codecs/` with the plugin-only codecs (sylz and pja), to put next to the full program |
+| `...-plugins.zip` | a small program (about 5 MB instead of 10) and every codec as a plugin, sylz and pja included |
+
+With a codec's plugin, the archives are the full build's, byte for byte, and the
+speed is within a few percent of it. `-m0`..`-m7` (and `-ma:lz4`, `-ma:lzav`) need no
+plugin. A codec that is not part of zpaq-std is used from a plugin with
+`-mae`/`-mat` (or `-sae`/`-sat` for specific formats): see
+[[Adding a compressor|Adding-a-compressor]].
+
 Since v0.0.1-pre61 the `-ma` codecs can also be built apart, like 7-Zip-zstd's codec
 DLLs. Each release has, per platform, a `-plugins.zip` next to the usual binary.
 

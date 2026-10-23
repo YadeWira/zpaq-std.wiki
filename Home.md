@@ -31,6 +31,8 @@ was actually added.
 - **[[Adding a compressor|Adding-a-compressor]]** — what a codec needs to go in, and how to try it inside zpaq-std without rebuilding it (`-mat`, `-mae`; for codecs of specific formats, `-sat`, `-sae`).
 - **[[Building]]** — Linux and Windows (x64/x86) builds, Makefile targets, the
   optional `mount` switch, and the release procedure.
+- **[[Verification]]** — the test harness in `test/testlab/`: what each tool and
+  suite checks.
 - **[[Internals]]** — how an `-ma` block is stored and tagged, and what happens
   to archives written by removed features.
 - **[[Removed features|ytool-Precompressor]]** — `-ytool` and `-pc`: gone, and

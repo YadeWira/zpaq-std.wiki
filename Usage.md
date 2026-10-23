@@ -79,8 +79,6 @@ The codecs: `lz4` / `lz4hc` / `lz4f`, `zstd`, `flzma2`, `lz5` / `lz5hc` / `lz5f`
 
 Codecs that are not part of zpaq-std can be used from a plugin in `codecs/` without rebuilding: `-mae:<file>:<codec>[:<level>]` for finished external codecs (it requires the codec's ZPAQL decoder and warns that the codec is not official) and `-mat:...` to test one while writing it (it shows every block's sizes and times and checks both decoders). See [[Adding a compressor|Adding-a-compressor]].
 
-**JPEG and JPEG-LS: `-sa`** (since 1.7.0; **experimental, not recommended yet**: keep another copy of what you archive with it) uses zpaq-std's own codecs for specific formats, [PJA](https://github.com/YadeWira/PJA)'s `pja` (JPEG: baseline, progressive, arithmetic) and `pjals` (JPEG-LS), losslessly and on top of any `-m`/`-ma`: `-sa` alone uses both, `-sa:pja+2` only one. PJA is in Free Pascal, so it is a plugin (`codecs/pja.dll` or `.so`, in the extra-codecs download); every block carries its ZPAQL decoder, so any zpaq extracts the archive without it.
-
 **Codecs for specific formats** (since 1.4.0): `-sae:<file>:<codec>+<level>` and `-sat:...` do the same for codecs that only take some files (a JPEG recompressor, say). The plugin says, from each file's contents, never its name, which files are its own; each of those goes alone in its block, compressed by that codec and decoded back before it is written, and the rest is compressed as `-m`/`-ma` say. Since 1.7.0, a codec whose ZPAQL decoder handles several segments (it answers `ZS_QUERY_SEGMENTS`) gets consecutive files it takes in one block, one segment each, so that its decoder is written once per block instead of once per file.
 
 **`codecinfo`** lists every `-ma` codec: stable or experimental, levels, default, ZPAQL decoder, library and version, and whether it is built in, a plugin, or missing; then the plugins in `codecs/` that are not part of zpaq-std. **`codecinfo <codec>`** (or `codecinfoex <codec>`) shows one codec's card: author, repository, licence, the release or commit it comes from, format, and the SHA-256 of its plugin file and of its ZPAQL decoder. `codecinfoex` alone shows every card.
@@ -92,6 +90,37 @@ It used to be duplicated here, and the two copies drifted.
 
 **Always name the algorithm.** A bare `-ma` with nothing after it, or a level that
 is not a number, stops with `00563!` (up to pre43 they were silently ignored).
+
+### Codec notes
+
+Every `-ma` block carries its decoder in ZPAQL, named here; the details of each are on
+[[Portable codecs|Portable-codecs]].
+
+| Switch | Decoder | Notes |
+|---|---|---|
+| `zstd` | ZPAQZSTD | |
+| `brotli` | ZPAQBROTLI | |
+| `lzma` | ZPAQLZMA | the decoder is kaitz's |
+| `flzma2` | ZPAQFLZMA2 | Conor McCarthy's fast-lzma2, maintained in [ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2) with its decoder fixes |
+| `uflzma2` | ZPAQUFLZMA2 | a fork of fast-lzma2; level 11 also picks lc/lp/pb per block |
+| `lz` | ZPAQLZIP | lzlib (lzip) |
+| `bzip2` | ZPAQBZIP2 | |
+| `deflate` | ZPAQDEFLATE | libdeflate |
+| `lizard` | ZPAQLIZARD, ZPAQLIZARDH | |
+| `lz5` / `lz5hc` / `lz5f` | ZPAQLZ5 | lz5-ex, a fork of LZ5 1.5 with the same format |
+| `snappy` | ZPAQSNAPPY | level 2 is the default since 1.5.1 |
+| `lzfse` | ZPAQLZFSE | lzfse-ex, a maintained fork of Apple's LZFSE (same stream) |
+| `hs` | ZPAQHS | heatshrink-ex, a maintained fork of heatshrink 0.4.1 (same stream) |
+| `bzip3` | ZPAQBZIP3 | |
+| `bsc` | ZPAQBSC | the level picks the sort transform (ST3 to ST5) |
+| `lzh` | ZPAQLZHAM10 | lzham-ex, LZHAM 1.0. Archives from 1.5.1 and earlier hold LZHAM's older alpha format (ZPAQLZHAM): still read, through their own ZPAQL |
+| `ppmd` | ZPAQPPMD | PPMd var.H (7-Zip SDK); the level is the model order |
+| `kanzi` | ZPAQKANZI1B, 3B, 5C, 7B, 8B | kanzi's own levels: 1 = LZX, 2 = DNA + LZ + Huffman, 3 = TEXT + UTF + PACK + MM + LZX with Huffman, 4 = TEXT + UTF + EXE + PACK + MM + ROLZ, 5 = TEXT + UTF + BWT + RANK + ZRLT with ANS, 6 = the same with SRT and FPAQ, 7 = LZP + TEXT + UTF + BWT + LZP with CM, 8 = EXE + RLT + TEXT + UTF + DNA with TPAQ, 9 = the same with TPAQX. 8 and 9 are slow and need a lot of memory in other zpaqs |
+| `zxc` | ZPAQZXC | format 9, a fast LZ built for decompression speed; 6 and 7 add Huffman |
+| `lz6` (experimental) | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format) |
+| `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit a655623, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
+| `sylz` (experimental) | ZPAQSYLZ | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest |
+| `lz4` / `lz4hc` / `lz4f`, `lzav` (experimental) | it *is* `-m6` / `-m7` | zpaqfranz's own LZ4 and LZAV |
 
 ### Examples
 
@@ -108,6 +137,28 @@ zpaq-std a media.zpaq /photos -ma:flzma2:9
 # Encrypted, no password on the command line
 FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 ```
+
+## JPEG and JPEG-LS: `-sa`
+
+**Experimental, not recommended yet** (since 1.7.0): PJA is new, so keep another copy
+of what you archive with it.
+
+`-sa` uses zpaq-std's own codecs for specific formats,
+[PJA](https://github.com/YadeWira/PJA)'s `pja` (JPEG: baseline, progressive,
+arithmetic-coded) and `pjals` (JPEG-LS: lossless and near-lossless, any interleave),
+losslessly and on top of any `-m`/`-ma`: `-sa` alone uses both, `-sa:pja+2` only one.
+
+- PJA is in Free Pascal, so it comes as a plugin: put the `codecs/` folder of the
+  `extra-codecs` download next to zpaq-std.
+- A file goes to the codec that takes it, judged by its contents and never by its
+  name; everything else is compressed as `-m`/`-ma` say.
+- Every block carries PJA's ZPAQL decoder, so **any zpaq extracts the archive
+  without the plugin** (slowly: the decoder is big). zpaq-std with the plugin
+  decodes natively. Consecutive files go into one block, one segment each, so the
+  decoder is written once per block, not once per photo.
+- Every block is decoded back by the plugin before it is written; one that does not
+  come back identical is compressed as `-m` says.
+- From the version after 1.7.0, `-sa` warns that it is experimental (00737); 1.7.0 does not.
 
 ## Portability
 
@@ -134,6 +185,40 @@ The Windows **x86** build creates and updates archives again since 65.4m-pre53
 threads, also when `-t` asks for more, and it is large-address-aware: 4 GB of
 address space on 64-bit Windows, 2 GB on 32-bit Windows. Every method fits: the
 heaviest per thread is about 1.2 GB (`-ma:lz5:15`). See [[Building]].
+
+## Progress window: `-popgui`
+
+Pass **`-popgui`** and zpaq-std shows its **own native progress window** while it
+works — modelled on 7-Zip's **7zG.exe** and styled like an Inno Setup wizard page: a
+comctl32 v6 progress bar, the operation and percentage in the **title bar**
+(`Compressing... NN%` / `Extracting... NN%`), two columns of stat rows (**Elapsed time,
+Remaining time, Total size, Speed, Processed, Compressed size, Compression ratio**), and
+**Background** (minimise and keep working) / **Cancel** (confirm, then abort) buttons. It
+**auto-detects the OS dark/light theme** — on Windows 10+ it follows `AppsUseLightTheme`
+(dark background + dark title bar + dark progress trough); on Windows 8.1 and older it
+stays light. It runs on a separate thread so the operation
+is never blocked; the window updates as it goes and closes when finished (or on exit).
+Normal console output is silenced.
+
+```bash
+# e.g. an installer extracting a bundled archive, with a progress window:
+zpaq-std x "data.zpaq" -to "C:\Program Files\MyApp\" -popgui
+```
+
+- **`-innosetup` still works**: it is the old name of the same switch (up to
+  65.4m-pre42), kept so installers already built with it keep working.
+- **Windows only.** On any other OS the flag is **ignored** — zpaq-std runs exactly as
+  if it had not been passed (normal output, nothing silenced).
+- Works for any long operation (`a` compress, `x`/`t` extract, …). No installer
+  scripting, output redirection or progress files needed — the window is self-contained.
+- **Progress is real.** When compressing, the bar follows what has been
+  compressed, not what has been read: at `-m5` those are minutes apart.
+- **A failure is shown as one.** On a non-zero exit the title says "Extraction
+  failed" (or Compression / Test), the bar and the taskbar button turn red, the
+  first error is shown (e.g. `bad checksum`, `Archive not found: …`), and the
+  window closes on **Close** or by itself after **10 s**, so an unattended
+  (`/VERYSILENT`) install never hangs. The exit code is unchanged: the
+  installer should still check it.
 
 ## For GUIs: `pakka` and `-catpaqmode`
 
