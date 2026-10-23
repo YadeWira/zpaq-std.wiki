@@ -79,8 +79,13 @@ The codecs: `lz4` / `lz4hc` / `lz4f`, `zstd`, `flzma2`, `lz5` / `lz5hc` / `lz5f`
 
 Codecs that are not part of zpaq-std can be used from a plugin in `codecs/` without rebuilding: `-mae:<file>:<codec>[:<level>]` for finished external codecs (it requires the codec's ZPAQL decoder and warns that the codec is not official) and `-mat:...` to test one while writing it (it shows every block's sizes and times and checks both decoders). See [[Adding a compressor|Adding-a-compressor]].
 
+**Codecs for specific formats** (since 1.4.0): `-sae:<file>:<codec>+<level>` and `-sat:...` do the same for codecs that only take some files (a JPEG recompressor, say). The plugin says, from each file's contents, never its name, which files are its own; each of those goes alone in its block, compressed by that codec and decoded back before it is written, and the rest is compressed as `-m`/`-ma` say.
+
+**`codecinfo`** lists every `-ma` codec: stable or experimental, levels, default, ZPAQL decoder, library and version, and whether it is built in, a plugin, or missing; then the plugins in `codecs/` that are not part of zpaq-std. **`codecinfo <codec>`** (or `codecinfoex <codec>`) shows one codec's card: author, repository, licence, the release or commit it comes from, format, and the SHA-256 of its plugin file and of its ZPAQL decoder. `codecinfoex` alone shows every card.
+
 **Ranges, defaults and versions live in one place only:** the
-[`-ma` table in the README](https://github.com/YadeWira/zpaq-std#external-compression--maalgon).
+[`-ma` table in the README](https://github.com/YadeWira/zpaq-std#external-compression--maalgon),
+which `codecinfo` shows too (a test checks that the two agree).
 It used to be duplicated here, and the two copies drifted.
 
 **Always name the algorithm.** A bare `-ma` with nothing after it, or a level that

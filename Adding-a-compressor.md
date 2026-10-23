@@ -86,6 +86,36 @@ is a complete plugin with two codecs, one with its ZPAQL decoder and one without
 A codec that passes `-mat` (with `OK` from both decoders on your files) is most of
 the way to becoming an official `-ma` codec.
 
+### A codec for a specific format: -sat and -sae
+
+Since 1.4.0, a codec that only makes sense for one kind of file (a JPEG or audio
+recompressor, say) can be tried the same way, on the files it takes:
+
+```
+zpaq-std a test.zpaq files -sat:<file>:<codec>[+<level>][:<codec>[+<level>]...]
+zpaq-std a data.zpaq files -sae:<file>:<codec>[+<level>][:<codec>[+<level>]...]
+```
+
+- Export one more function, `int zpaqstd_detect_v1(const char* codec, const void* src,
+  size_t n)`: zpaq-std calls it with each whole file (up to 64 MB) and it returns 1 if
+  that codec takes the file. Decide from the bytes only, never the name; give the same
+  answer on every machine; never read outside `src`; and be safe on damaged or hostile
+  files and with several threads calling at once.
+- `compress()` then gets that file's block: the file followed by zpaq-std's list of
+  fragments (8 + 4 × fragments bytes), which it must give back too, so your format
+  has to keep bytes that follow its own end. So must your ZPAQL decoder.
+- zpaq-std decodes every such block with your plugin (and with `-sat`, your ZPAQL)
+  before writing it; one that does not come back identical is compressed as `-m` says.
+- `-sae` needs your ZPAQL decoder, like `-mae`; `-sat` can do without it.
+
+### Your codec's card: codecinfo
+
+`data(ZS_DATA_INFO, &size)` may return `key=value` lines (`author`, `repo`, `license`,
+`version`, `commit`, `format`, `notes`, or any other key). `zpaq-std codecinfo
+<file>:<codec>` shows them, next to what zpaq-std works out itself: the SHA-256 of
+your plugin file and of your ZPAQL decoder's text, and which of `-mae`, `-mat`, `-sae`
+and `-sat` can use the codec. The card is only shown, never acted on.
+
 ## Format stability
 
 Every block carries a frozen copy of its decoder. So:

@@ -20,7 +20,7 @@ compressors/
 ├── fl2/         13 src + 22 h   (fast-lzma2)
 ├── lz5/          2 src +  4 h
 ├── lz6/          2 src +  4 h   (YadeWira, BSD-2; frozen, see VERSION)
-├── lzmasdk/      7 src + 14 h   (LZMA SDK 26.03, public domain)
+├── lzmasdk/      7 src + 14 h   (LZMA SDK 26.05, public domain)
 ├── zpaqlzma/     ZPAQL decoders: kaitz's LZMA1 and ZPAQFLZMA2 (public domain)
 ├── zpaqdeflate/  ZPAQDEFLATE, and gen.py that generates it
 ├── zpaqlizard/   ZPAQLIZARD and ZPAQLIZARDH, and gen.py (+ huff0.py) that generates them

@@ -62,7 +62,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:bzip3` | **ZPAQBZIP3** | bzip3 (libbz3 1.5.4), zpaq-std | 2,272 B | ~5 / ~0.2 MB/s | compressed + 2.3 MB + 8 MB (H) |
 | `-ma:brotli` | **ZPAQBROTLI** | brotli (RFC 7932), zpaq-std, from the specification | 9,535 B | 40–44 / 2.3–2.5 MB/s | 126 KB prefix + compressed + output |
 | `-ma:lzh` | **ZPAQLZHAM** | LZHAM 1.0 (1 MB dictionary), zpaq-std | ~23.7 KB | 5–50 / 0.4–4 MB/s | compressed + output + 512 KB (H) |
-| `-ma:bsc` | **ZPAQBSC** | libbsc 3.3.12 (ST3–ST5 + static QLFC), zpaq-std | ~11.1 KB | 2–9 / 0.3–0.6 MB/s | 40 KB prefix + compressed + 2 × block (M), 4 MB + 4 × block (H) |
+| `-ma:bsc` | **ZPAQBSC** | libbsc 3.4.0 (ST3–ST5 + static QLFC), zpaq-std | ~11.1 KB | 2–9 / 0.3–0.6 MB/s | 40 KB prefix + compressed + 2 × block (M), 4 MB + 4 × block (H) |
 | `-ma:ppmd` | **ZPAQPPMD** | PPMd var.H (Ppmd7, 7-Zip SDK, 7z range coder), zpaq-std | ~9.1 KB | 0.6–3.5 / 0.1–0.2 MB/s | 64 MB model heap + compressed (M) |
 
 `lz6` has its own decoder, ZPAQLZ6, since 65.4m-pre43: same block format as ZPAQLZ5, a program of its own, so lz5 and lz6 never share a decoder again (if either needs a new one, the other is untouched).
@@ -166,7 +166,9 @@ still runs it for them, exactly as before.
   carries a backported patch (`compressors/fl2/PATCHES`). Since pre58 both also
   reject an LZMA chunk that declares more packed bytes than its data uses
   (ultra-fast-lzma2 1.6.2, and the same fix in the fast-lzma2 patch). Compressed
-  bytes, and the ZPAQL programs, did not change.
+  bytes, and the ZPAQL programs, did not change. Since 1.5.1 fast-lzma2 is 1.1.1,
+  from the `fast-lzma2/` directory of ultra-fast-lzma2, which carries these fixes
+  (its `lzma2_dec.c` is byte for byte the patched one), so the patch is gone.
 - **ZPAQKANZI** (`-ma:kanzi`, levels 1 and 2, pre47 to pre53): kanzi writes a chain of
   transforms and one entropy coder per level, in blocks with their own header. zpaq-std
   stores kanzi's stream without its stream header (headerless) and puts the level in

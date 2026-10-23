@@ -24,10 +24,10 @@ was actually added.
 ## Pages
 
 - **[[Usage]]** — commands (`a` / `x` / `l` / `t`), core flags, the `-ma:`
-  external compressors, and **what `-ma` costs in portability**.
+  external compressors, `codecinfo`, and **what `-ma` costs in portability**.
 - **[[Portable codecs|Portable-codecs]]** — the ZPAQL decoders that let all 28
   `-ma` switches open in any zpaq: how each works, its size, speed and tests.
-- **[[Adding a compressor|Adding-a-compressor]]** — what a codec needs to go in, and how to try it inside zpaq-std without rebuilding it (`-mat`, `-mae`).
+- **[[Adding a compressor|Adding-a-compressor]]** — what a codec needs to go in, and how to try it inside zpaq-std without rebuilding it (`-mat`, `-mae`; for codecs of specific formats, `-sat`, `-sae`).
 - **[[Building]]** — Linux and Windows (x64/x86) builds, Makefile targets, the
   optional `mount` switch, and the release procedure.
 - **[[Internals]]** — how an `-ma` block is stored and tagged, and what happens
