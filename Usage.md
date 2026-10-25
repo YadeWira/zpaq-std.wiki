@@ -143,10 +143,19 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 **Experimental, not recommended yet** (since 1.7.0): PJA is new, so keep another copy
 of what you archive with it.
 
-`-sa` uses zpaq-std's own codecs for specific formats,
-[PJA](https://github.com/YadeWira/PJA)'s `pja` (JPEG: baseline, progressive,
-arithmetic-coded) and `pjals` (JPEG-LS: lossless and near-lossless, any interleave),
-losslessly and on top of any `-m`/`-ma`: `-sa` alone uses both, `-sa:pja+2` only one.
+`-sa` uses zpaq-std's own codecs for specific formats, losslessly and on top of any
+`-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, three
+codecs in one plugin, tried in this order:
+
+- `pjax` (since 1.8.0): JPEG that needs PJA's format v6: MPOs and Ultra HDR photos
+  (big JPEGs after the first image's end), 12-bit JPEG, a height in a DNL, a DRI
+  without restart markers;
+- `pja`: JPEG (baseline, progressive, arithmetic-coded);
+- `pjals`: JPEG-LS (lossless and near-lossless, any interleave).
+
+`-sa` alone and `-sa:pja` use the whole family (`-sa:pja+N` gives all three level
+N); `-sa:pjax` or `-sa:pjals` uses only that codec. The family is the same blocks as
+`-sae:pja:pjax+2:pja+2:pjals+2`.
 
 - PJA is in Free Pascal, so it comes as a plugin: put the `codecs/` folder of the
   `extra-codecs` download next to zpaq-std.
@@ -158,11 +167,23 @@ losslessly and on top of any `-m`/`-ma`: `-sa` alone uses both, `-sa:pja+2` only
   decoder is written once per block, not once per photo.
 - Every block is decoded back by the plugin before it is written; one that does not
   come back identical is compressed as `-m` says.
-- From the version after 1.7.0, `-sa` warns that it is experimental (00737); 1.7.0 does not.
+- Since 1.8.0, `-sa` warns that it is experimental (00737); 1.7.0 does not.
+
+## What a command used: `-franztime`
+
+`-franztime` (since 1.8.0), on any command, prints to stderr at the end what
+zpaq-std used: wall time, CPU (user, kernel, average cores), memory (peak and final),
+page faults and I/O, as Franco Corbelli's
+[franztime](https://github.com/fcorbelli/franztime) reports it for a program it runs.
+zpaq-std measures itself, so it works on Windows (7 and later) and on Linux.
+
+```bash
+zpaq-std a backup.zpaq /data -m3 -franztime
+```
 
 ## Portability
 
-**All 28 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
+**All 29 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
 zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` and `-ma:lzav` are zpaqfranz's
 `-m6` and `-m7`; `-turbo` works with every `-ma` codec. The details are on
 [[Portable codecs|Portable-codecs]].
