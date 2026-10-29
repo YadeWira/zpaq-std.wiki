@@ -33,7 +33,7 @@ compressors/
 ├── zpaqlzham10/  ZPAQLZHAM10 (LZHAM 1.0), gen.py that generates it, and ref.py
 ├── zpaqbsc/      ZPAQBSC and its data prefix, gen.py and ref.py
 ├── zpaqppmd/     ZPAQPPMD, gen.py and ref.py
-├── lizard/      10 src + 26 h   (lizard-ex 2.3.1, Lizard 2.1's format; one patch, see PATCHES)
+├── lizard/      10 src + 26 h   (lizard-ex 2.3.2, Lizard 2.1's format, unmodified)
 ├── bzip2/        7 src +  2 h
 ├── bzip3/        1 src +  4 h
 ├── brotli/      35 src + 71 h   (enc+dec+common)

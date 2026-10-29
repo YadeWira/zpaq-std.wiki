@@ -100,13 +100,10 @@ speed to ZPAQLZ5, and zpaq 7.15, zpaqfranz and pre20 to pre42 (pre24 included)
 extract it identically. `-ma:lz6` caps its window at 4 MB, so a foreign zpaq needs 4 MB
 per thread, not 16.
 
-> **lz6 is experimental and subject to major changes.** What can change is lz6's
-> *encoder*: its ratio, speed and levels, so `-ma:lz6` may compress differently
-> from one zpaq-std release to the next, and its levels may be renumbered. What
-> cannot change is the *block format* `-ma:lz6` writes, which lz6 froze as its
-> portable profile: every archive already written carries its own decoder and
-> stays readable, by zpaq-std and by any other zpaq. Any future lz6 format would
-> get a new name, never this one.
+> **lz6 is stable since 1.9.0** (lz6 1.7.1; lz6 has had stable releases since 1.7.0).
+> The *block format* `-ma:lz6` writes is the one lz6 froze as its portable profile:
+> every archive carries its own decoder and stays readable, by zpaq-std and by any
+> other zpaq. Any future lz6 format would get a new name, never this one.
 
 Measured on 19.9 MB (text, binary, 3 MB of random data), one thread:
 

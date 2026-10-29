@@ -121,7 +121,7 @@ and `-sat` can use the codec. The card is only shown, never acted on.
 Every block carries a frozen copy of its decoder. So:
 
 - **A frozen format is the easy case.** It gets a decoder once, and that is it.
-- **A format that still changes can still come in, as experimental.** What an archive already holds never changes (its decoder travels with it); a new format gets a **new** decoder with a new name, next to the old one. `-ma:lz6` works this way.
+- **A format that still changes can still come in, as experimental.** What an archive already holds never changes (its decoder travels with it); a new format gets a **new** decoder with a new name, next to the old one. `-ma:lz6` worked this way until 1.9.0, when it became stable.
 - A version or format byte at the start of the stream is welcome, but not required.
 
 Tell us which of the two it is, and whether the format depends on the level.
