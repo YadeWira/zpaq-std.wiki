@@ -138,24 +138,27 @@ zpaq-std a media.zpaq /photos -ma:flzma2:9
 FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 ```
 
-## JPEG and JPEG-LS: `-sa`
+## JPEG, lossless JPEG and JPEG-LS: `-sa`
 
 **Experimental, not recommended yet** (since 1.7.0): PJA is new, so keep another copy
 of what you archive with it.
 
 `-sa` uses zpaq-std's own codecs for specific formats, losslessly and on top of any
-`-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, three
+`-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, five
 codecs in one plugin, tried in this order:
 
 - `pjax` (since 1.8.0): JPEG that needs PJA's format v6: MPOs and Ultra HDR photos
   (big JPEGs after the first image's end), 12-bit JPEG, a height in a DNL, a DRI
   without restart markers;
 - `pja`: JPEG (baseline, progressive, arithmetic-coded);
-- `pjals`: JPEG-LS (lossless and near-lossless, any interleave).
+- `pjall` (since 1.9.0): lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1
+  to 7, point transform, restarts, DNL;
+- `pjals`: JPEG-LS (lossless and near-lossless, any interleave);
+- `pjalsx` (since 1.9.0): JPEG-LS whose components are subsampled.
 
-`-sa` alone and `-sa:pja` use the whole family (`-sa:pja+N` gives all three level
-N); `-sa:pjax` or `-sa:pjals` uses only that codec. The family is the same blocks as
-`-sae:pja:pjax+2:pja+2:pjals+2`.
+`-sa` alone and `-sa:pja` use the whole family (`-sa:pja+N` gives all five level
+N); `-sa:pjax`, `-sa:pjall`, `-sa:pjals` or `-sa:pjalsx` uses only that codec. The
+family is the same blocks as `-sae:pja:pjax+2:pja+2:pjall+2:pjals+2:pjalsx+2`.
 
 - PJA is in Free Pascal, so it comes as a plugin: put the `codecs/` folder of the
   `extra-codecs` download next to zpaq-std.

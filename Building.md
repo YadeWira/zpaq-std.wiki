@@ -33,7 +33,7 @@ compressors/
 ├── zpaqlzham10/  ZPAQLZHAM10 (LZHAM 1.0), gen.py that generates it, and ref.py
 ├── zpaqbsc/      ZPAQBSC and its data prefix, gen.py and ref.py
 ├── zpaqppmd/     ZPAQPPMD, gen.py and ref.py
-├── lizard/      10 src + 26 h
+├── lizard/      10 src + 26 h   (lizard-ex 2.3.1, Lizard 2.1's format; one patch, see PATCHES)
 ├── bzip2/        7 src +  2 h
 ├── bzip3/        1 src +  4 h
 ├── brotli/      35 src + 71 h   (enc+dec+common)
@@ -45,7 +45,7 @@ compressors/
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 ├── sylz/         3 .pas         (syc; Free Pascal, plugin only)
-├── pja/          7 .pas + 5 .inc (PJA 0.0.4, -sa: JPEG and JPEG-LS; Free Pascal, plugin only)
+├── pja/          7 .pas + 7 .inc (PJA 0.0.8, -sa: JPEG, lossless JPEG, JPEG-LS; Free Pascal, plugin only)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 

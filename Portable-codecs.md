@@ -475,7 +475,8 @@ another copy of what you archive with `-sa`.
 `-sa` (since 1.7.0) is portable too, but its decoders are not zpaq-std's: they come
 from [PJA](https://github.com/YadeWira/PJA), the codec's own project, which wrote
 them in ZPAQL and froze them: `pja` and `pjals` with its version 0.0.1, `pjax` with
-0.0.3 (in zpaq-std since 1.8.0, with PJA 0.0.4). zpaq-std writes them into the
+0.0.3 (in zpaq-std since 1.8.0, with PJA 0.0.4), `pjall` with 0.0.5 and `pjalsx` with
+0.0.6 (both in zpaq-std since 1.9.0, with PJA 0.0.8). zpaq-std writes them into the
 blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
 
 | codec | what | ZPAQL (bytecode) | memory |
@@ -483,6 +484,8 @@ blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
 | `pja` | JPEG: Huffman and arithmetic, sequential and progressive | 62,294 B | H sized per block by the codec (`$3`) |
 | `pjals` | JPEG-LS: lossless and near-lossless, any interleave | 55,989 B | the same |
 | `pjax` | JPEG that needs PJA's format v6: MPO, Ultra HDR, 12-bit, DNL, DRI without RST | 57,709 B | the same |
+| `pjall` | lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1–7 | 30,508 B | the same |
+| `pjalsx` | JPEG-LS with subsampled components | 60,776 B | the same |
 
 - **Speed in other zpaqs:** PJA models every coefficient, so its decoders are slow:
   22 MB of photos take about a minute in zpaq 7.15 or in zpaq-std without the
