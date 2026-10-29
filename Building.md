@@ -90,8 +90,9 @@ of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz
 `-ma:lz4f`, `-ma:lz5f`: other valid streams). Windows archives also store each file's
 creation date, so Windows x86 is compared with Windows x64. Since 1.9.1 every
 platform has a release binary (the macOS one is CI's, built with
-`MACOSX_DEPLOYMENT_TARGET=11.0`); `extra-codecs` and `plugins` are for Windows and
-Linux x64 only, as the Free Pascal codecs are not built for the others yet.
+`MACOSX_DEPLOYMENT_TARGET=11.0`); since 1.9.2 `extra-codecs` and `plugins` exist for
+Linux x86 and AArch64 too, and `extra-codecs` for macOS (sylz only until PJA's next
+release, which exports Darwin's symbol names).
 
 ## Windows (mingw cross-compile)
 
@@ -181,6 +182,27 @@ installing anything, as in syc's
 [Building: Cross compilers](https://github.com/YadeWira/syc/wiki/Building) (`$X`
 above is that source tree). The plugins are reproducible, and the same bytes as
 syc's own release builds of sylz.
+
+Linux x86 and AArch64 use cross compilers built from Debian's `fpc-source` 3.2.2 the
+same way (`ppc386`, `ppca64`; for AArch64, `rtl/aarch64/makefile.cpu` and the
+`rtl/linux/aarch64/*prt0.as` start-up files come from FPC's `release_3_2_2` tag), with
+their run-time libraries built position-independent so the plugins have no text
+relocations:
+
+```bash
+make -C rtl/linux all FPC=$X/compiler/ppc386 OS_TARGET=linux CPU_TARGET=i386 OPT=-Cg
+make -C rtl/linux all FPC=$X/compiler/ppca64 OS_TARGET=linux CPU_TARGET=aarch64 \
+     BINUTILSPREFIX=aarch64-linux-gnu- OPT=-Cg
+# then (-n: not the host's fpc.cfg, whose library path is x86_64's)
+CXXFLAGS="-O3 -m32" CFLAGS="-O3 -m32" make plugins FPC=$X/compiler/ppc386 \
+     FPCUNITS="-n -Fu$X/rtl/units/i386-linux -Fl/usr/lib32"
+make plugins CROSS_COMPILE=aarch64-linux-gnu- FPC=$X/compiler/ppca64 \
+     FPCUNITS="-n -Fu$X/rtl/units/aarch64-linux -Fl/usr/aarch64-linux-gnu/lib"
+```
+
+macOS builds with Homebrew's `fpc` (`MACOSX_DEPLOYMENT_TARGET=11.0 make fpc-plugins`);
+the plugins keep the `.so` name, which is what zpaq-std looks for. CI builds and checks
+the Free Pascal plugins on Linux x64, Linux AArch64 and macOS.
 
 - **`make clean` first, always.** On Linux every library is compiled
   position-independent (`-fPIC`) for the plugins; the Makefile does not track
