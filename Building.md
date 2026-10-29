@@ -44,7 +44,7 @@ compressors/
 ├── lzfse/        7 src +  7 h   (lzfse-ex, + lzvn helpers)
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
-├── sylz/         3 .pas         (syc; Free Pascal, plugin only)
+├── sylz/         3 .pas + 1 .c  (syc v0.5.1; Free Pascal, plugin only)
 ├── pja/          7 .pas + 7 .inc (PJA 0.0.8, -sa: JPEG, lossless JPEG, JPEG-LS; Free Pascal, plugin only)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
@@ -88,8 +88,10 @@ All six platforms are built and tested on every push by CI
 and the archives are compared byte for byte. AArch64 and macOS write the very bytes
 of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz6:0`,
 `-ma:lz4f`, `-ma:lz5f`: other valid streams). Windows archives also store each file's
-creation and access dates, so Windows x86 is compared with Windows x64. Release
-binaries are built for Windows x64/x86 and Linux x64.
+creation date, so Windows x86 is compared with Windows x64. Since 1.9.1 every
+platform has a release binary (the macOS one is CI's, built with
+`MACOSX_DEPLOYMENT_TARGET=11.0`); `extra-codecs` and `plugins` are for Windows and
+Linux x64 only, as the Free Pascal codecs are not built for the others yet.
 
 ## Windows (mingw cross-compile)
 
