@@ -19,7 +19,7 @@ compressors/
 ├── zstd/         1 src +  2 h   (amalgamated)
 ├── fl2/         13 src + 22 h   (fast-lzma2)
 ├── lz5/          2 src +  4 h
-├── lz6/          2 src +  4 h   (YadeWira, BSD-2; frozen, see VERSION)
+├── lz6/          2 src +  4 h   (YadeWira, BSD-2; frozen, see VERSION.txt)
 ├── lzmasdk/      7 src + 14 h   (LZMA SDK 26.05, public domain)
 ├── zpaqlzma/     ZPAQL decoders: kaitz's LZMA1 and ZPAQFLZMA2 (public domain)
 ├── zpaqdeflate/  ZPAQDEFLATE, and gen.py that generates it
@@ -68,6 +68,28 @@ Handy targets:
 | `make install` | Build + install |
 | `make clean` | Remove every object file and the binary |
 | `make help` | Full target list |
+
+## Other platforms: Linux x86 and AArch64, macOS AArch64
+
+```bash
+make m32                                  # 32-bit Linux (i686), needs g++-multilib
+make CROSS_COMPILE=aarch64-linux-gnu-     # Linux AArch64, cross (or plain make on an ARM host)
+make                                      # macOS on Apple Silicon: needs llvm-objcopy (brew install llvm)
+```
+
+The Makefile picks the x86 JIT and SHA intrinsics from the **target** (the compiler's
+`-dumpmachine`), not the host, so a cross build for AArch64 gets the portable code.
+Every codec's version note is `compressors/<codec>/VERSION.txt`: a file called
+`VERSION` in an include directory is what C++'s `<version>` finds on macOS, whose file
+system ignores case.
+
+All six platforms are built and tested on every push by CI
+(`.github/workflows/ci.yml`): every built-in method compresses, extracts and tests,
+and the archives are compared byte for byte. AArch64 and macOS write the very bytes
+of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz6:0`,
+`-ma:lz4f`, `-ma:lz5f`: other valid streams). Windows archives also store each file's
+creation and access dates, so Windows x86 is compared with Windows x64. Release
+binaries are built for Windows x64/x86 and Linux x64.
 
 ## Windows (mingw cross-compile)
 
