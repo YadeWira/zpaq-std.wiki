@@ -172,6 +172,34 @@ family is the same blocks as `-sae:pja:pjax+2:pja+2:pjall+2:pjals+2:pjalsx+2`.
   come back identical is compressed as `-m` says.
 - Since 1.8.0, `-sa` warns that it is experimental (00737); 1.7.0 does not.
 
+### What repeats across photos: the z codecs (since 1.10.0)
+
+The same picture saved again (progressive or not, other quantization tables, other
+restart markers) gives JPEGs that differ byte for byte, but their PJA streams share
+long stretches. So `-sa` also runs zpaq's level 1 LZ77 (the `-m1` method) over the
+streams of a block's files, and a match may reach back into the files before it in
+the block. The block then carries the codec's **z variant** (`pjaz`, `pjaxz`,
+`pjallz`, `pjalsz`, `pjalsxz`, PJA 0.4.0): the same decoder with an LZ77 expander in
+front.
+
+- It is automatic: a block goes as z only when that takes fewer bytes, LZ77 output
+  and decoder together. The z decoders are also smaller than the codecs' own
+  (`pjaz` 39,458 bytes, `pja` 62,294), so a photo alone in its block often goes as
+  z too.
+- A file that shares fragments with the archive joins its group whole (1.9.4 sent
+  it to `-m`); the LZ77 takes back what repeats.
+- Extracting with the plugin, zpaq-std expands the LZ77 itself, as fast as before.
+  Without the plugin, any zpaq (and zpaq-std 1.7.0 to 1.9.4) runs the block's ZPAQL.
+- The z codecs are never used by themselves: `-mae:pja:pjaz` or `-sat:pja:pjaz` are
+  refused.
+- With PJA's test sets, archive size as a share of the original:
+
+| Set | 1.9.4 | 1.10.0 |
+|---|---|---|
+| 244 arithmetic-coded JPEGs (the same pictures saved in several ways) | 71.3% | 18.6% |
+| 640 generated JPEGs | 72.3% | 17.7% |
+| 151 photos, all different | 75.5% | 75.3% |
+
 ## What a command used: `-franztime`
 
 `-franztime` (since 1.8.0), on any command, prints to stderr at the end what
