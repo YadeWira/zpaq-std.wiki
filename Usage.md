@@ -154,7 +154,7 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 **Experimental, not recommended yet** (since 1.7.0): PJA is new, so keep another copy
 of what you archive with it.
 
-`-sa` uses zpaq-std's own codecs for specific formats, losslessly and on top of any
+`-sa` (*specific algorithms*) uses zpaq-std's own codecs for specific formats, losslessly and on top of any
 `-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, five
 codecs in one plugin, tried in this order:
 
