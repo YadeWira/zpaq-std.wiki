@@ -25,6 +25,16 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 
 `zpaq-std h <command>` gives help on one command; `zpaq-std h h` the full list.
 
+**Since 2.0.0:**
+- **Without `-m`, `a` writes `-m8`** (zstd blocks with their ZPAQL decoder: any zpaq extracts
+  them, zpaq-std very fast), as zpaqfranz 65.6 does. Before 2.0.0 it was `-m1`.
+- **`-m7` is zstd level 19 (64 MB blocks), `-m9` zstd level 9, `-m6` an enhanced `-m4`**, as in
+  zpaqfranz. In 1.x, `-m6` and `-m7` were LZ4 and LZAV: those are `-ma:lz4` and `-ma:lzav`.
+- **The help in five languages:** `-eng`, `-it`, `-ru`, `-es` (Spanish, neutral Latin American),
+  `-pt` (Portuguese, Brazil); or `ZPAQFRANZ_LANG=es` (`en it ru es pt`), or the system's language.
+- **`a` adds through the parallel path** (zpaqfranz's `-turbo`, now the default; `-noturbo` turns
+  it off). It writes the same archives with any number of threads.
+
 ## Core flags
 
 | Flag | Meaning |
@@ -53,9 +63,10 @@ zpaq-std x backup.zpaq /data/docs -to /restore/docs      # only /data/docs, rena
 zpaq-std a backup.zpaq /data/docs/ /data/mail/ -to docs/ mail/   # store relative names
 ```
 
-**Wildcards** (since 65.4m-pre55): with a pattern such as `/data/docs/*` or
-`C:\data\*.txt`, the literal part of the pattern (up to the last `/` or `\` before the
-first `*` or `?`) is what `-to` replaces:
+**Wildcards:** since 2.0.0, as in zpaqfranz, `-to` with a wildcard pattern is refused
+(71386): give one `-to` per file, or no file and `-only` (`x a.zpaq -only "t1/*" -to dest`).
+From 65.4m-pre55 to 1.10.0, zpaq-std applied it like this (the literal part of the pattern,
+up to the last `/` or `\` before the first `*` or `?`, was what `-to` replaced):
 
 ```bash
 zpaq-std a backup.zpaq "/data/docs/*" -to docs/          # stores docs/...
@@ -120,7 +131,7 @@ Every `-ma` block carries its decoder in ZPAQL, named here; the details of each 
 | `lz6` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format) |
 | `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit a655623, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
 | `sylz` (experimental) | ZPAQSYLZ | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest |
-| `lz4` / `lz4hc` / `lz4f`, `lzav` (experimental) | it *is* `-m6` / `-m7` | zpaqfranz's own LZ4 and LZAV |
+| `lz4` / `lz4hc` / `lz4f`, `lzav` (experimental) | LZ4 / LZAV, frozen | LZ4 1.10.0 and LZAV 5.20, zpaq-std's own again since 2.0.0 (zpaqfranz dropped them in 65.5d); the blocks of 1.x |
 
 ### Examples
 
@@ -215,8 +226,8 @@ zpaq-std a backup.zpaq /data -m3 -franztime
 ## Portability
 
 **All 29 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
-zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` and `-ma:lzav` are zpaqfranz's
-`-m6` and `-m7`; `-turbo` works with every `-ma` codec. The details are on
+zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` and `-ma:lzav` write the LZ4 and LZAV
+blocks of 1.x (zpaqfranz 65.3-65.4's `-m6`/`-m7`); `-turbo` works with every `-ma` codec. The details are on
 [[Portable codecs|Portable-codecs]].
 
 In other zpaqs the decoders run as ZPAQL bytecode: most at tens of MB/s with JIT,
