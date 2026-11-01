@@ -50,6 +50,7 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 | `-nomore` | Disable the internal pager (needed over SSH) |
 | `-space` | Do not check free space / writeability |
 | `-key <pass>` / `FRANZKEY` env | Encrypt the archive (AES); the env var keeps the password off the command line |
+| `-franzen`, `FRANZFRANZEN` | Not in zpaq-std: Franzen (ChaCha20, `.franzen` archives) is in zpaqfranz's full build only, and zpaq-std is built from its open build. Since 2.2.0 they stop with exit code 2 (00739, 00741; a `.franzen` archive: 00740) instead of writing the archive in clear; open a `.franzen` archive with zpaqfranz |
 
 ## Renaming with `-to`
 

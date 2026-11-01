@@ -8,7 +8,7 @@ zpaqfranz embeds, and sylz and sylzec as a plugin (29 `-ma` switches, **every on
 
 A personal fork by [YadeWira](https://github.com/YadeWira), based on Franco
 Corbelli's [`zpaqfranz`](https://github.com/fcorbelli/zpaqfranz) — currently on
-its **65.4** release (65.4m, the "open" build) — derived in turn from Matt Mahoney's
+its **65.17** release (65.17o, the "open" build) — derived in turn from Matt Mahoney's
 public-domain zpaq 7.15. Latest builds: **[Releases](https://github.com/YadeWira/zpaq-std/releases)**.
 
 **Version numbers** are `MAJOR.MINOR.PATCH`: MAJOR for big changes in zpaq-std
