@@ -149,7 +149,7 @@ zpaq-std a media.zpaq /photos -ma:flzma2:9
 FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 ```
 
-## JPEG, lossless JPEG and JPEG-LS: `-sa`
+## Specific Algorithms: `-sa`
 
 **Experimental, not recommended yet** (since 1.7.0): PJA is new, so keep another copy
 of what you archive with it.
