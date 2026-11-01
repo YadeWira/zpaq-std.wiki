@@ -158,18 +158,27 @@ of what you archive with it.
 `-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, five
 codecs in one plugin, tried in this order:
 
-- `pjax` (since 1.8.0): JPEG that needs PJA's format v6: MPOs and Ultra HDR photos
-  (big JPEGs after the first image's end), 12-bit JPEG, a height in a DNL, a DRI
-  without restart markers;
-- `pja`: JPEG (baseline, progressive, arithmetic-coded);
+- `pjax7` (since 2.1.0; `pjax` from 1.8.0 to 2.0.3): JPEG that needs PJA's format
+  v6: MPOs and Ultra HDR photos (big JPEGs after the first image's end), 12-bit
+  JPEG, a height in a DNL, a DRI without restart markers;
+- `pja7` (since 2.1.0; `pja` up to 2.0.3): JPEG (baseline, progressive,
+  arithmetic-coded);
 - `pjall` (since 1.9.0): lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1
   to 7, point transform, restarts, DNL;
 - `pjals`: JPEG-LS (lossless and near-lossless, any interleave);
 - `pjalsx` (since 1.9.0): JPEG-LS whose components are subsampled.
 
 `-sa` alone and `-sa:pja` use the whole family (`-sa:pja+N` gives all five level
-N); `-sa:pjax`, `-sa:pjall`, `-sa:pjals` or `-sa:pjalsx` uses only that codec. The
-family is the same blocks as `-sae:pja:pjax+2:pja+2:pjall+2:pjals+2:pjalsx+2`.
+N); `-sa:pjax7`, `-sa:pjall`, `-sa:pjals` or `-sa:pjalsx` uses only that codec. The
+family is the same blocks as `-sae:pja:pjax7+2:pja7+2:pjall+2:pjals+2:pjalsx+2`.
+
+**PJA's stream v7 (2.1.0).** `pja7` and `pjax7` replace `pja` and `pjax` with PJA's
+stream v7: a better model, and smaller decoders that run faster. A new format needs a
+new name: the codec's name is what tells zpaq-std which decoder a block carries, so
+`pja` and `pjax` keep meaning the old decoders. Nothing changes on the command line:
+`-sa` and `-sa:pja` take the new codecs by themselves, and `-sa:pjax` still works:
+it means `pjax7`. Archives made with `pja` and
+`pjax` (1.7.0 to 2.0.3) are still read, natively with the plugin as before.
 
 - PJA is in Free Pascal, so it comes as a plugin: put the `codecs/` folder of the
   `extra-codecs` download next to zpaq-std.
@@ -189,20 +198,21 @@ The same picture saved again (progressive or not, other quantization tables, oth
 restart markers) gives JPEGs that differ byte for byte, but their PJA streams share
 long stretches. So `-sa` also runs zpaq's level 1 LZ77 (the `-m1` method) over the
 streams of a block's files, and a match may reach back into the files before it in
-the block. The block then carries the codec's **z variant** (`pjaz`, `pjaxz`,
-`pjallz`, `pjalsz`, `pjalsxz`, PJA 0.4.0): the same decoder with an LZ77 expander in
-front.
+the block. The block then carries the codec's **z variant** (`pja7z`, `pjax7z`,
+`pjallz`, `pjalsz`, `pjalsxz`; `pjaz` and `pjaxz` up to 2.0.3): the same decoder with
+an LZ77 expander in front.
 
 - It is automatic: a block goes as z only when that takes fewer bytes, LZ77 output
-  and decoder together. The z decoders are also smaller than the codecs' own
-  (`pjaz` 39,458 bytes, `pja` 62,294), so a photo alone in its block often goes as
-  z too.
+  and decoder together. Up to 2.0.3 the z decoders were smaller than the codecs' own
+  (`pjaz` 39,458 bytes, `pja` 62,294), so a photo alone in its block often went as
+  z too. With stream v7 they are about the same size (`pja7` 35,104, `pja7z`
+  35,829), so a block goes as z only when its files share something.
 - A file that shares fragments with the archive joins its group whole (1.9.4 sent
   it to `-m`); the LZ77 takes back what repeats.
 - Extracting with the plugin, zpaq-std expands the LZ77 itself, as fast as before.
   Without the plugin, any zpaq (and zpaq-std 1.7.0 to 1.9.4) runs the block's ZPAQL.
-- The z codecs are never used by themselves: `-mae:pja:pjaz` or `-sat:pja:pjaz` are
-  refused.
+- The z codecs are never used by themselves: `-mae:pja:pja7z` or `-sat:pja:pja7z`
+  are refused.
 - With PJA's test sets, archive size as a share of the original:
 
 | Set | 1.9.4 | 1.10.0 |
@@ -210,6 +220,20 @@ front.
 | 244 arithmetic-coded JPEGs (the same pictures saved in several ways) | 71.3% | 18.6% |
 | 640 generated JPEGs | 72.3% | 17.7% |
 | 151 photos, all different | 75.5% | 75.3% |
+
+Stream v7 (2.1.0) against 2.0.3, `-sa -t8`, archive size in bytes:
+
+| Set | 2.0.3 | 2.1.0 | |
+|---|---:|---:|---:|
+| 244 arithmetic-coded JPEGs | 1,251,109 | 1,212,377 | −3.1% |
+| 640 generated JPEGs | 3,183,477 | 3,099,865 | −2.6% |
+| MPO photos | 30,570,193 | 30,254,230 | −1.0% |
+| JPEGs of the corpus | 23,290,117 | 22,739,830 | −2.4% |
+| 151 photos, all different | 59,009,713 | 57,151,702 | −3.1% |
+
+Writing is 1.3 to 1.6 times faster and extracting 1.2 to 1.6 times; zpaq 7.15, which
+runs the blocks' ZPAQL, extracts 1.5 to 1.6 times faster (the 151 photos: 191 s to
+121 s).
 
 ## What a command used: `-franztime`
 

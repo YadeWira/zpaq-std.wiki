@@ -116,6 +116,115 @@ zpaq-std a data.zpaq files -sae:<file>:<codec>[+<level>][:<codec>[+<level>]...]
 your plugin file and of your ZPAQL decoder's text, and which of `-mae`, `-mat`, `-sae`
 and `-sat` can use the codec. The card is only shown, never acted on.
 
+### Writing a good -sa / -sae codec
+
+What PJA's codecs taught us. None of it is required to pass `-sat`; all of it decides
+whether the codec is worth using.
+
+**You write the ZPAQL decoder.** For `-ma` zpaq-std writes the decoder; for a codec
+for a specific format the model is yours, and so is its decoder.
+
+- It is copied into every block, so its size counts against what the codec saves:
+  measure the archive with the decoder in it, against `-m` and `-ma` on the same files.
+- The limit is 64 KB of bytecode; stay well under it, so a better model still fits
+  later (PJA's stream v7 decoders are about 35 KB).
+- Other zpaqs, and zpaq-std without your plugin, extract by running it, so its
+  speed is how slow your archives are for everyone else. Time it in zpaq 7.15.
+- **Generate it; don't write it by hand.** PJA compiles a small language to ZPAQL
+  (at build time only) and takes the model's constants, tables and mixers from its
+  own Pascal source, so the model and the decoder cannot drift apart.
+- **Freeze the generated decoder.** Once archives hold it, it must not change even
+  when your generator gets better: build the frozen ones with frozen options, and
+  keep a check that regenerates them and compares byte for byte.
+
+**Making the decoder small.** The biggest lever is where variables live. R0..R255
+and H[0..255] are one instruction away; anything above costs an address build at
+every use. Put the most used variables there, and let functions that never call
+each other share places. PJA's numbers:
+
+| step | `pjaz` | v7 decoder |
+|---|---:|---:|
+| as first generated | 63,925 B | 71,052 B (over the 64 KB limit) |
+| short constants ([issue #4](https://github.com/YadeWira/zpaq-std/issues/4), kaitz) | 56,635 B | |
+| variables placed by use | 39,458 B | |
+| frames shared between functions that never share a call chain | | 35,573 B |
+| kaitz's peephole patterns (`a=r N` right after `r=a N`, a dead `b=a`, skipping a table's zeros at start) | | 35,104 B |
+
+**ZPAQL is 32-bit integer arithmetic.** If your native model uses 64 bits (sums,
+divisions, masks), the decoder has to reproduce it exactly: sums mod 2^32 when that
+is all they are used for, divisions split into a quotient and a remainder that fit
+in 32 bits, 64-bit masks as counts and loops. Better: design the model for ZPAQL
+from the start. No floating point in the model.
+
+**Let several files share a block.** Answer 1 to `query(ZS_QUERY_SEGMENTS)` and make
+the decoder start afresh at the end of each segment (it sees `a > 255` there). Only
+H, M and the registers persist: everything your decoder keeps between bytes
+(counters, state, a heap) must go back to zero. zpaq-std then puts consecutive files
+your codec takes in one block, one segment each, up to 32 MB, and the decoder travels
+once per block instead of once per file. For files of a few hundred KB this is most
+of the gain.
+
+**Size the decoder's memory per block.** A decoder that uses `$3`..`$5` goes through
+`data(ZS_DATA_ZPAQL_ARGS)` (and NULL for `ZS_DATA_ZPAQL`), and `query(ZS_QUERY_ZPAQL_ARGS)`
+says, for each block, how much it needs, so a small file does not ask for the memory
+of the biggest one. Compute that answer from the very allocations the decoder makes:
+counted separately, an error shows only with big files. And `detect` should say no
+to a file whose decoder would need more than the limit.
+
+**Give a z variant, if your files repeat.** Similar files (one picture coded several
+ways, a series of scans) share long stretches of your codec's output. Export a second
+codec named `<codec>z` whose library string is the base's with `, lz77` added before
+the final ` (...)` (`pja stream v7 (YadeWira/PJA)` → `pja stream v7, lz77 (YadeWira/PJA)`).
+It gives only a ZPAQL: zpaq's level 1 LZ77 expander in front of your decoder.
+
+- zpaq-std runs the LZ77 over the block's segments, and a match may reach back into
+  earlier files of the block. The block goes as z only when that takes fewer bytes,
+  decoder included. A z codec is never used by itself.
+- M is a ring of 2^`$1` bytes (16 to 24). Test with the smallest window that holds
+  the biggest segment, so M wraps several times.
+- The z decoder's `$3` is the largest your base codec's query gives over the block's
+  segments.
+- With PJA, 244 arithmetic-coded variants of 12 images (about 20 codings each) went
+  from 71% to 19% of their size.
+
+**Detect cheaply, and say no when another codec does better.** `zpaqstd_detect_v1`
+sees every file up to 64 MB, so decide from the header and stop. Take a file only if
+you can compress it and give it back: a file you take and then fail on costs a
+compress, a check and a fallback to `-m`. A codec may also refuse what another does
+better: `pjax` takes only what `pja` cannot do, or where it gains enough to pay for
+its bigger decoder. So the order matters; with `-sae` it is the order written in
+`-sae:file:c1:c2`.
+
+**Threads.** zpaq-std compresses, checks and extracts a block's segments on several
+threads at once, so `detect`, `compress` and `decompress` must not share mutable
+state. A codec that can split one big file may also export
+`void zpaqstd_threads_v1(int n)` (since PJA 0.5.1): zpaq-std calls it once, when it
+loads the plugin, with the threads `-t` gives, and the plugin shares them among the
+calls running. PJA: 4 big MPOs, 2x faster to compress and 2.6x to extract.
+
+**The same bytes everywhere.** x86 and x64, Linux and Windows must write the very same
+archive. In C: `-fwrapv` and `-ffp-contract=off`. C inside a Windows DLL without its
+runtime: `-fno-stack-protector`, and with gcc `-fno-tree-loop-distribute-patterns`
+(otherwise gcc puts in calls to `memset`/`memcpy`).
+
+**Test before sending it.**
+
+- Native and ZPAQL bit for bit in your own suite, not only through `-sat` (PJA runs
+  its decoders in libzpaq and in its own Python interpreter).
+- Sets of real files, and at least one with files that repeat or resemble each other.
+- Each archive extracted three ways and compared: zpaq-std with the plugin (native),
+  zpaq-std without it, and zpaq 7.15 (both run your ZPAQL).
+- `-sat` on all of them: it checks every block with your plugin and your ZPAQL.
+- Damaged and truncated files: `detect` and `compress` must say no, not crash. A
+  damaged segment must not hang the decoder: bound every loop, and fuzz it.
+
+**A new format, a new name.** Once an archive holds blocks of your codec, the name
+means that decoder for good: a reader decodes natively only when the block's ZPAQL is
+byte for byte the one your plugin gives for that name, and otherwise runs the block's
+ZPAQL (correct, but slow). Keep the old codec in the plugin, so old archives still
+decode natively, and put the new format next to it under a new name (PJA's `pja`
+stays, and `pja7` is another codec beside it).
+
 ## Format stability
 
 Every block carries a frozen copy of its decoder. So:
@@ -128,7 +237,7 @@ Tell us which of the two it is, and whether the format depends on the level.
 
 ## How hard is the ZPAQL decoder?
 
-zpaq-std writes the ZPAQL decoder itself; you do not need to know ZPAQL. But the format decides how big, and how fast for other tools, that decoder will be. For reference, the decoders already done:
+For `-ma`, zpaq-std writes the ZPAQL decoder itself; you do not need to know ZPAQL (for `-sa`/`-sae` it is yours: see above). But the format decides how big, and how fast for other tools, that decoder will be. For reference, the decoders already done:
 
 | kind of format | examples | decoder size |
 |---|---|---|
