@@ -169,9 +169,88 @@ codecs in one plugin, tried in this order:
 - `pjals`: JPEG-LS (lossless and near-lossless, any interleave);
 - `pjalsx` (since 1.9.0): JPEG-LS whose components are subsampled.
 
-`-sa` alone and `-sa:pja` use the whole family (`-sa:pja+N` gives all five level
-N); `-sa:pjax7`, `-sa:pjall`, `-sa:pjals` or `-sa:pjalsx` uses only that codec. The
-family is the same blocks as `-sae:pja:pjax7+2:pja7+2:pjall+2:pjals+2:pjalsx+2`.
+`-sa` alone and `-sa:pja` use the whole family; a codec's own name uses only that
+codec. The family writes the same blocks as
+`-sae:pja:pjax7+2:pja7+2:pjall+2:pjals+2:pjalsx+2`.
+
+### Using it: commands and examples
+
+**Set it up once.** PJA is a plugin: unzip the `extra-codecs` download of your
+platform so that `codecs/pja.dll` (Windows) or `codecs/pja.so` (Linux, macOS) sits
+next to the zpaq-std program. `zpaq-std codecinfo` then lists `pja:pja7`,
+`pja:pjax7`... Without the plugin, `-sa` stops (00730) instead of writing a normal
+archive in silence.
+
+**What each form uses:**
+
+| You write | Codecs tried on each file, in order |
+|---|---|
+| `-sa` | the family: `pjax7`, `pja7`, `pjall`, `pjals`, `pjalsx` |
+| `-sa:pja` | the same family |
+| `-sa:pja7` | only `pja7` (ordinary JPEG) |
+| `-sa:pjax7` (or `-sa:pjax`) | only `pjax7` (MPO, Ultra HDR, 12-bit JPEG...) |
+| `-sa:pjall:pjals:pjalsx` | those three, in that order |
+
+Each of them also uses the codec's z variant for a block when it is smaller (see
+below); you never name the z codecs. A name may appear once: `-sa:pja:pja7` is
+refused (00730, "pja7 is written twice"), because `pja` already holds `pja7`. PJA's
+codecs have one level, 2, which is the default: `-sa:pja+1` is refused.
+
+**`-sa` goes with any method.** The files PJA takes are compressed by PJA; all the
+others by `-m` or `-ma`, as without `-sa`:
+
+```
+# photos with PJA, everything else with the default method (-m8)
+zpaq-std a backup.zpaq c:\photos -sa
+
+# everything else with -m5, or with zstd level 19
+zpaq-std a backup.zpaq c:\photos -sa -m5
+zpaq-std a backup.zpaq c:\photos -sa -ma:zstd:19
+
+# only ordinary JPEGs go to PJA (MPOs, lossless JPEG, JPEG-LS go to -m)
+zpaq-std a backup.zpaq c:\photos -sa:pja7
+
+# more threads: blocks and PJA's bands in parallel; the archive is the same
+zpaq-std a backup.zpaq c:\photos -sa -t8
+```
+
+**Later versions** use the same command: unchanged files are not stored again, as
+always in zpaq, and new photos are grouped and compressed by PJA.
+
+**Reading the archive needs nothing special.** `l`, `t`, `x` and every other command
+work as with any archive; with the plugin, zpaq-std decodes PJA's blocks natively:
+
+```
+zpaq-std l backup.zpaq
+zpaq-std t backup.zpaq
+zpaq-std x backup.zpaq -to c:\restored
+```
+
+Without the plugin, or with another zpaq (zpaq 7.15, zpaqfranz), the archive still
+extracts: each block runs the PJA decoder it carries, which is much slower.
+
+```
+zpaq x backup.zpaq -to restored
+```
+
+**To see what PJA does with each file**, write a test archive with `-sat` and the
+same codecs. It shows, file by file, which codec takes it, what goes with the
+previous file in one block, what goes to `-m` and why, and each block's sizes and
+checks:
+
+```
+zpaq-std a test.zpaq c:\photos -sat:pja:pjax7:pja7:pjall:pjals:pjalsx
+```
+
+```
+photos/a.jpg: pja7 takes it
+photos/b.jpg: pja7 takes it, in the same block as the previous file
+photos/c.jpg: pja7 would take it, but part of it is already in the archive: compressed as -m says
+photos/a.jpg and 10 more: pja7z, 2.051.335 -> 651.254 bytes (31.7%) in 11 files, one segment each
+```
+
+Use `-sat` only to look: a test archive is not meant to be kept. Since 2.2.1, `-sa`
+itself prints one line with the codecs it uses, and `-sa -verbose` their details.
 
 **PJA's stream v7 (2.1.0).** `pja7` and `pjax7` replace `pja` and `pjax` with PJA's
 stream v7: a better model, and smaller decoders that run faster. A new format needs a
