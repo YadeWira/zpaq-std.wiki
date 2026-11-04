@@ -10,8 +10,8 @@ releases all report `__STDC_VERSION__ 201710L`.
 
 ## What is bundled
 
-Every `-ma` library lives in `compressors/` (LZ4 and LZAV are the ones zpaqfranz
-embeds), together with the ZPAQL decoders and the `gen.py` scripts that generate
+Every `-ma` library lives in `compressors/` (LZ4 and LZAV too, since 2.0.0: zpaqfranz
+embedded them up to 65.4), together with the ZPAQL decoders and the `gen.py` scripts that generate
 them. Nothing is linked from the system:
 
 ```
@@ -44,8 +44,8 @@ compressors/
 ├── lzfse/        7 src +  7 h   (lzfse-ex, + lzvn helpers)
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
-├── sylz/         3 .pas + 1 .c  (syc v0.5.1; Free Pascal, plugin only)
-├── pja/          9 .pas + 9 .inc + 2 .c (PJA 0.6.0, -sa: JPEG, lossless JPEG, JPEG-LS; Free Pascal and C, plugin only)
+├── sylz/         3 .pas + 1 .c  (syc v0.5.4; Free Pascal, plugin only)
+├── pja/         10 .pas + 9 .inc + 2 .c (PJA 0.6.3, -sa: JPEG, lossless JPEG, JPEG-LS; Free Pascal and C, plugin only)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 
@@ -154,7 +154,7 @@ Each release has, per platform:
 | `...-plugins.zip` | a small program (about 5 MB instead of 10) and every codec as a plugin, sylz and pja included |
 
 With a codec's plugin, the archives are the full build's, byte for byte, and the
-speed is within a few percent of it. `-m0`..`-m7` (and `-ma:lz4`, `-ma:lzav`) need no
+speed is within a few percent of it. `-m0`..`-m9` (and `-ma:lz4`, `-ma:lzav`) need no
 plugin. A codec that is not part of zpaq-std is used from a plugin with
 `-mae`/`-mat` (or `-sae`/`-sat` for specific formats): see
 [[Adding a compressor|Adding-a-compressor]].

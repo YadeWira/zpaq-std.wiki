@@ -130,9 +130,9 @@ Every `-ma` block carries its decoder in ZPAQL, named here; the details of each 
 | `kanzi` | ZPAQKANZI1B, 3B, 5C, 7B, 8B | kanzi's own levels: 1 = LZX, 2 = DNA + LZ + Huffman, 3 = TEXT + UTF + PACK + MM + LZX with Huffman, 4 = TEXT + UTF + EXE + PACK + MM + ROLZ, 5 = TEXT + UTF + BWT + RANK + ZRLT with ANS, 6 = the same with SRT and FPAQ, 7 = LZP + TEXT + UTF + BWT + LZP with CM, 8 = EXE + RLT + TEXT + UTF + DNA with TPAQ, 9 = the same with TPAQX. 8 and 9 are slow and need a lot of memory in other zpaqs |
 | `zxc` | ZPAQZXC | format 9, a fast LZ built for decompression speed; 6 and 7 add Huffman |
 | `lz6` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format) |
-| `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit a655623, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
+| `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit 517948e, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
 | `sylz` (experimental) | ZPAQSYLZ | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest |
-| `lz4` / `lz4hc` / `lz4f`, `lzav` (experimental) | LZ4 / LZAV, frozen | LZ4 1.10.0 and LZAV 5.20, zpaq-std's own again since 2.0.0 (zpaqfranz dropped them in 65.5d); the blocks of 1.x |
+| `lz4` / `lz4hc` / `lz4f`, `lzav` | LZ4 / LZAV, frozen | LZ4 1.11.0 and LZAV 5.20, zpaq-std's own again since 2.0.0 (zpaqfranz dropped them in 65.5d); the blocks of 1.x |
 
 ### Examples
 

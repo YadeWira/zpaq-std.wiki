@@ -12,7 +12,7 @@ Measured against the two reference implementations:
 
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
-| `-m0` … `-m7` (native) | extracts correctly | extracts correctly |
+| `-m0` … `-m9` (native; `-m7` … `-m9` are zstd blocks with their ZPAQL decoder) | extracts correctly | extracts correctly |
 | `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd, sylz, zxc | **extracts correctly** | **extracts correctly** |
 | old-format `-ma` blocks (no ZPAQL decoder: every codec up to pre23, bsc/lzh/ppmd until pre40–pre42) | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
@@ -24,11 +24,13 @@ archives that hold them. zpaq-std no longer writes them.
 
 ## The portable codecs, by name
 
-Since 65.3y-pre32, **`-ma:lz4` and `-ma:lzav` are another way of writing zpaqfranz's
-`-m6` and `-m7`**: the block is byte for byte the same, with zpaqfranz's own ZPAQL
-decoder inside, so zpaqfranz and zpaq-std decode each other's natively.
-`-ma:lz4:1…4` = `-m6aN`, `-ma:lz4:5…12` and `-ma:lz4hc:N` = `-m6hN`,
-`-ma:lz4f:N` = `-m6aN`, `-ma:lzav:0` = `-m7`, `-ma:lzav` = `-m7h`.
+**`-ma:lz4` and `-ma:lzav` write the blocks of zpaqfranz 65.3–65.4's `-m6` and
+`-m7`**, with the same frozen ZPAQL decoders, so the archives of zpaq-std 1.x and of
+those zpaqfranz versions are read natively. zpaqfranz dropped LZ4 and LZAV in 65.5d
+(its `-m6` is now an enhanced `-m4`, its `-m7` zstd); since 2.0.0 zpaq-std bundles them itself
+(LZ4 and LZAV in `compressors/`). `-ma:lz4:1…4` and `-ma:lz4f` compress fast,
+`-ma:lz4:5…12` and `-ma:lz4hc` with LZ4's HC; `-ma:lzav:0` is LZAV's fast mode,
+`-ma:lzav:1` its high-ratio one.
 
 Each portable codec is named after the ZPAQL decoder its blocks carry. The
 switch stays the same; the name is what the block holds.
@@ -47,8 +49,8 @@ switch stays the same; the name is what the block holds.
 | `-ma:kanzi` 8–9 | **ZPAQKANZI8B** (since pre54; **ZPAQKANZI8** before) | kanzi 2.6.0, bitstream 7 (EXE, RLT, TEXT, UTF, DNA; TPAQ / TPAQX), zpaq-std | ~18.9 KB + 5,487 B dictionary prefix | ~1 MB/s (JIT) | large: a 63 MB block took 440 MB (8) and 1 GB (9) in zpaq 7.15 |
 | `-ma:uflzma2` | **ZPAQUFLZMA2** | the same LZMA2 program + one instruction, its own since 65.4m-pre45 | 2,159 B | same | block + compressed |
 | `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
-| `-ma:lz4` / `lz4hc` / `lz4f` | **= `-m6`** | LZ4, zpaqfranz 65.3 | — | — | 64 KB |
-| `-ma:lzav` | **= `-m7`** | LZAV format 3, zpaqfranz 65.3 | — | — | the block |
+| `-ma:lz4` / `lz4hc` / `lz4f` | frozen LZ4 decoder (zpaqfranz 65.3–65.4's `-m6`) | LZ4 block, LZ4 1.11.0 | — | — | 64 KB |
+| `-ma:lzav` | frozen LZAV decoder (zpaqfranz 65.3–65.4's `-m7`) | LZAV format 3, LZAV 5.20 | — | — | the block |
 | `-ma:deflate` | **ZPAQDEFLATE** | raw DEFLATE, zpaq-std (puff's method) | 2,898 B | 35–54 / 2.1–2.7 MB/s | block + compressed |
 | `-ma:hs` | **ZPAQHS** | heatshrink (heatshrink-ex), zpaq-std | 265 B | ~64 / 5.8 MB/s | 2–16 KB |
 | `-ma:lizard` 10–29 | **ZPAQLIZARD** | Lizard fastLZ4 + LIZv1, zpaq-std | 1,210 B | 70–95 / 10–12 MB/s | block + compressed |
@@ -60,7 +62,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:zstd` | **ZPAQZSTD** | zstd (RFC 8878), zpaq-std; Huff0 and FSE from ZPAQLIZARDH | 7,505 B | 47–70 / 3.5–4 MB/s | compressed + 128 KB + output |
 | `-ma:lzfse` | **ZPAQLZFSE** | lzfse (FSE + LZVN), zpaq-std | 4,931 B | ~48 / ~3.5 MB/s | compressed + 64 KB + output |
 | `-ma:lizard` 30–49 | **ZPAQLIZARDH** | the same + Huff0 (zstd's Huffman), zpaq-std | 3,651 B | 42–102 / 3–8.5 MB/s | block + compressed + 512 KB |
-| `-ma:bzip3` | **ZPAQBZIP3** | bzip3 (libbz3 1.5.4), zpaq-std | 2,272 B | ~5 / ~0.2 MB/s | compressed + 2.3 MB + 8 MB (H) |
+| `-ma:bzip3` | **ZPAQBZIP3** | bzip3 (libbz3 1.5.5), zpaq-std | 2,272 B | ~5 / ~0.2 MB/s | compressed + 2.3 MB + 8 MB (H) |
 | `-ma:brotli` | **ZPAQBROTLI** | brotli (RFC 7932), zpaq-std, from the specification | 9,535 B | 40–44 / 2.3–2.5 MB/s | 126 KB prefix + compressed + output |
 | `-ma:lzh` | **ZPAQLZHAM10** | LZHAM 1.0 (lzham-ex, 1 MB dictionary), zpaq-std | 17,542 B | 32–94 / 2.7–8.5 MB/s | compressed + output + 64 KB (H) |
 | `-ma:lzh` up to 1.5.1 | **ZPAQLZHAM** | LZHAM's pre-1.0 alpha format (1 MB dictionary), zpaq-std | ~23.7 KB | 5–50 / 0.4–4 MB/s | compressed + output + 512 KB (H) |
@@ -86,8 +88,8 @@ an LZ5 block decoder written in ZPAQL, and every `-ma:lz5` block carries it:
 One decoder serves the three LZ5 switches, because `lz5`, `lz5hc` and `lz5f`
 write the same block format. Since 65.4m-pre56 they compress with
 [lz5-ex](https://github.com/YadeWira/lz5-ex), a fork of LZ5 1.5 that writes that same
-format (two out-of-bounds reads of LZ5 1.5 fixed; since pre58, lz5-ex 1.5.2, and 1.5.3 since
-1.0.1 with the same code, whose
+format (two out-of-bounds reads of LZ5 1.5 fixed; since pre58, lz5-ex 1.5.2, 1.5.3 since
+1.0.1 and 1.5.4 since 2.1.1, with the same code, whose
 decoder also checks match offsets by distance and whose HC levels compress faster):
 ZPAQLZ5 did not change, and it decodes the blocks of both, checked with
 zpaq 7.15 on 180 combinations and on Windows 7. lz6's portable profile is that format too (LZ5 v1.5,

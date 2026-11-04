@@ -1,8 +1,8 @@
 # zpaq-std wiki
 
 **zpaq-std** — a deduplicated, versioned, append-only archiver maintained as a
-C++ program with **21 bundled compression libraries** plus the LZ4 and LZAV that
-zpaqfranz embeds, and sylz and sylzec as a plugin (29 `-ma` switches, **every one of them opening in any zpaq**),
+C++ program with **23 bundled compression libraries** (LZ4 and LZAV among them, which
+zpaqfranz embedded up to 65.4), and sylz and sylzec as a plugin (29 `-ma` switches, **every one of them opening in any zpaq**),
 **lossless JPEG and JPEG-LS recompression** with `-sa` ([PJA](https://github.com/YadeWira/PJA), a plugin; experimental, not recommended yet), and
 **zero system dependencies**: every flag works with nothing installed on the host.
 
