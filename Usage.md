@@ -132,7 +132,7 @@ Every `-ma` block carries its decoder in ZPAQL, named here; the details of each 
 | `lz6` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format) |
 | `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit 517948e, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
 | `sylz` (experimental) | ZPAQSYLZ | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest |
-| `lz4` / `lz4hc` / `lz4f`, `lzav` | LZ4 / LZAV, frozen | LZ4 1.11.0 and LZAV 5.20, zpaq-std's own again since 2.0.0 (zpaqfranz dropped them in 65.5d); the blocks of 1.x |
+| `lz4` / `lz4hc` / `lz4f`, `lzav` | LZ4 / LZAV, frozen | LZ4 1.11.0 and LZAV 7.1, zpaq-std's own again since 2.0.0 (zpaqfranz dropped them in 65.5d); LZ4 writes the blocks of 1.x, LZAV its format 4 since 2.5.0 |
 
 ### Examples
 
@@ -159,49 +159,51 @@ of what you archive with it.
 `-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, five
 codecs in one plugin, tried in this order:
 
-- `pjax7` (since 2.1.0; `pjax` from 1.8.0 to 2.0.3): JPEG that needs PJA's format
-  v6: MPOs and Ultra HDR photos (big JPEGs after the first image's end), 12-bit
-  JPEG, a height in a DNL, a DRI without restart markers;
-- `pja7` (since 2.1.0; `pja` up to 2.0.3): JPEG (baseline, progressive,
-  arithmetic-coded);
-- `pjallo` (since 2.4.0; `pjall` from 1.9.0 to 2.3.0): lossless JPEG (SOF3,
-  Huffman): 2 to 16 bits, predictors 1 to 7, point transform, restarts, DNL;
-- `pjalso` (since 2.4.0; `pjals` up to 2.3.0): JPEG-LS (lossless and near-lossless,
-  any interleave);
-- `pjalsxo` (since 2.4.0; `pjalsx` from 1.9.0 to 2.3.0): JPEG-LS whose components are
-  subsampled.
+- `pjax78` (since 2.5.0; `pjax7` 2.1.0 to 2.4.0, `pjax` 1.8.0 to 2.0.3): JPEG that
+  needs PJA's format v6: MPOs and Ultra HDR photos (big JPEGs after the first
+  image's end), 12-bit JPEG, a height in a DNL, a DRI without restart markers;
+- `pja78` (since 2.5.0; `pja7` 2.1.0 to 2.4.0, `pja` up to 2.0.3): JPEG (baseline,
+  progressive, arithmetic-coded);
+- `pjall8` (since 2.5.0; `pjallo` in 2.4.0, `pjall` 1.9.0 to 2.3.0): lossless JPEG
+  (SOF3, Huffman): 2 to 16 bits, predictors 1 to 7, point transform, restarts, DNL;
+- `pjals8` (since 2.5.0; `pjalso` in 2.4.0, `pjals` up to 2.3.0): JPEG-LS (lossless
+  and near-lossless, any interleave);
+- `pjalsx8` (since 2.5.0; `pjalsxo` in 2.4.0, `pjalsx` 1.9.0 to 2.3.0): JPEG-LS whose
+  components are subsampled.
 
-The three o codecs (PJA 0.7.0) are `pjall`, `pjals` and `pjalsx` with the same
+The o codecs (PJA 0.7.0, in 2.4.0) were `pjall`, `pjals` and `pjalsx` with the same
 streams and a decoder compiled with more optimization: half the size, and more than
-twice as fast in a zpaq without the plugin. `-sa:pjall`, `-sa:pjals` and
-`-sa:pjalsx` still work and mean the o codecs; archives written with the old ones
-are still read.
+twice as fast in a zpaq without the plugin. The 8 codecs (PJA 0.8.0, since 2.5.0) do
+the same for all five, at PJA's compiler's next level: 3 to 8% smaller than `pja7`,
+`pjax7` and the o codecs. The older names (`pja7`, `pjax7`, `pjax`, `pjallo`, `pjall`,
+`pjals`, `pjalsx`...) still work and mean the 8 codecs; archives written with any of
+the older codecs are still read.
 
 `-sa` alone and `-sa:pja` use the whole family; a codec's own name uses only that
 codec. The family writes the same blocks as
-`-sae:pja:pjax7+2:pja7+2:pjallo+2:pjalso+2:pjalsxo+2`.
+`-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2`.
 
 ### Using it: commands and examples
 
 **Set it up once.** PJA is a plugin: unzip the `extra-codecs` download of your
 platform so that `codecs/pja.dll` (Windows) or `codecs/pja.so` (Linux, macOS) sits
-next to the zpaq-std program. `zpaq-std codecinfo` then lists `pja:pja7`,
-`pja:pjax7`... Without the plugin, `-sa` stops (00730) instead of writing a normal
+next to the zpaq-std program. `zpaq-std codecinfo` then lists `pja:pja78`,
+`pja:pjax78`... Without the plugin, `-sa` stops (00730) instead of writing a normal
 archive in silence.
 
 **What each form uses:**
 
 | You write | Codecs tried on each file, in order |
 |---|---|
-| `-sa` | the family: `pjax7`, `pja7`, `pjallo`, `pjalso`, `pjalsxo` |
+| `-sa` | the family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8` |
 | `-sa:pja` | the same family |
-| `-sa:pja7` | only `pja7` (ordinary JPEG) |
-| `-sa:pjax7` (or `-sa:pjax`) | only `pjax7` (MPO, Ultra HDR, 12-bit JPEG...) |
-| `-sa:pjallo:pjalso:pjalsxo` (or `-sa:pjall:pjals:pjalsx`) | those three, in that order |
+| `-sa:pja78` (or `-sa:pja7`) | only `pja78` (ordinary JPEG) |
+| `-sa:pjax78` (or `-sa:pjax7`, `-sa:pjax`) | only `pjax78` (MPO, Ultra HDR, 12-bit JPEG...) |
+| `-sa:pjall8:pjals8:pjalsx8` (or `-sa:pjall:pjals:pjalsx`) | those three, in that order |
 
 Each of them also uses the codec's z variant for a block when it is smaller (see
 below); you never name the z codecs. A name may appear once: `-sa:pja:pja7` is
-refused (00730, "pja7 is written twice"), because `pja` already holds `pja7`. PJA's
+refused (00730, "pja78 is written twice"), because `pja` already holds `pja78`. PJA's
 codecs have one level, 2, which is the default: `-sa:pja+1` is refused.
 
 **`-sa` goes with any method.** The files PJA takes are compressed by PJA; all the
@@ -247,13 +249,13 @@ previous file in one block, what goes to `-m` and why, and each block's sizes an
 checks:
 
 ```
-zpaq-std a test.zpaq c:\photos -sat:pja:pjax7:pja7:pjallo:pjalso:pjalsxo
+zpaq-std a test.zpaq c:\photos -sat:pja:pjax78:pja78:pjall8:pjals8:pjalsx8
 ```
 
 ```
-photos/a.jpg: pja7 takes it
-photos/b.jpg: pja7 takes it, in the same block as the previous file
-photos/c.jpg: pja7 would take it, but part of it is already in the archive: compressed as -m says
+photos/a.jpg: pja78 takes it
+photos/b.jpg: pja78 takes it, in the same block as the previous file
+photos/c.jpg: pja78 would take it, but part of it is already in the archive: compressed as -m says
 photos/a.jpg and 10 more: pja7z, 2.051.335 -> 651.254 bytes (31.7%) in 11 files, one segment each
 ```
 
@@ -341,8 +343,8 @@ zpaq-std a backup.zpaq /data -m3 -franztime
 ## Portability
 
 **All 29 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
-zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` and `-ma:lzav` write the LZ4 and LZAV
-blocks of 1.x (zpaqfranz 65.3-65.4's `-m6`/`-m7`); `-turbo` works with every `-ma` codec. The details are on
+zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` writes the LZ4 blocks of 1.x
+(zpaqfranz 65.3-65.4's `-m6`), `-ma:lzav` LZAV's format 4 since 2.5.0 (the `-m7` blocks are read); `-turbo` works with every `-ma` codec. The details are on
 [[Portable codecs|Portable-codecs]].
 
 In other zpaqs the decoders run as ZPAQL bytecode: most at tens of MB/s with JIT,

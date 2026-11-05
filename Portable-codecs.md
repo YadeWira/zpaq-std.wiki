@@ -32,6 +32,13 @@ those zpaqfranz versions are read natively. zpaqfranz dropped LZ4 and LZAV in 65
 `-ma:lz4:5…12` and `-ma:lz4hc` with LZ4's HC; `-ma:lzav:0` is LZAV's fast mode,
 `-ma:lzav:1` its high-ratio one.
 
+**Since 2.5.0 `-ma:lzav` writes LZAV's format 4.** LZAV 7.0 brought a new data
+format and no longer writes format 3, so the blocks carry a new frozen decoder,
+`LZAV4_PCOMP` (any zpaq runs it; zpaq-std decodes natively). It writes 1–4% less
+than format 3 (text gains the most). The format 3 blocks, of zpaq-std 2.0.0–2.4.0
+and of zpaqfranz 65.3–65.4's `-m7`, are read as before: natively only when the
+stream's format is the one its decoder reads.
+
 Each portable codec is named after the ZPAQL decoder its blocks carry. The
 switch stays the same; the name is what the block holds.
 
@@ -50,7 +57,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:uflzma2` | **ZPAQUFLZMA2** | the same LZMA2 program + one instruction, its own since 65.4m-pre45 | 2,159 B | same | block + compressed |
 | `-ma:snappy` | **ZPAQSNAPPY** | snappy block, zpaq-std | 307 B | 50–100 / 13 MB/s | 64 KB |
 | `-ma:lz4` / `lz4hc` / `lz4f` | frozen LZ4 decoder (zpaqfranz 65.3–65.4's `-m6`) | LZ4 block, LZ4 1.11.0 | — | — | 64 KB |
-| `-ma:lzav` | frozen LZAV decoder (zpaqfranz 65.3–65.4's `-m7`) | LZAV format 3, LZAV 5.20 | — | — | the block |
+| `-ma:lzav` | frozen LZAV decoder `LZAV4_PCOMP` (since 2.5.0; up to 2.4.0 zpaqfranz 65.3–65.4's `-m7`, format 3) | LZAV format 4, LZAV 7.1 | — | — | the block |
 | `-ma:deflate` | **ZPAQDEFLATE** | raw DEFLATE, zpaq-std (puff's method) | 2,898 B | 35–54 / 2.1–2.7 MB/s | block + compressed |
 | `-ma:hs` | **ZPAQHS** | heatshrink (heatshrink-ex), zpaq-std | 265 B | ~64 / 5.8 MB/s | 2–16 KB |
 | `-ma:lizard` 10–29 | **ZPAQLIZARD** | Lizard fastLZ4 + LIZv1, zpaq-std | 1,210 B | 70–95 / 10–12 MB/s | block + compressed |
@@ -482,21 +489,29 @@ PJA 0.7.0 (in zpaq-std since 2.4.0) recompiled the decoders of `pjall`, `pjals` 
 `pjalsx`, which had been built without zpaqlc's optimizer, with opt=2: the o codecs
 `pjallo`, `pjalso` and `pjalsxo` (and their z) read the same streams, take half the
 bytes and run 2.2 to 2.3 times as fast in zpaq 7.15; they take the place of the old
-three, which stay in the plugin, to read.
+three, which stay in the plugin, to read. PJA 0.8.0 (in zpaq-std since 2.5.0) compiled
+every decoder `-sa` uses at zpaqlc's next level, opt=3: the 8 codecs `pjax78`, `pja78`,
+`pjall8`, `pjals8` and `pjalsx8` (and their z, `pjax7z8`, `pja7z8`, `pjallz8`...) are
+3 to 8% smaller and a little faster, and take the place of `pjax7`, `pja7` and the o
+codecs, which stay in the plugin too.
 zpaq-std writes them into the
 blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
 
 | codec | what | ZPAQL (bytecode) | memory |
 |---|---|---|---|
-| `pja7` | JPEG: Huffman and arithmetic, sequential and progressive (stream v7) | 35,104 B | H sized per block by the codec (`$3`) |
-| `pjax7` | JPEG that needs PJA's format v6: MPO, Ultra HDR, 12-bit, DNL, DRI without RST (stream v7) | 35,211 B | the same |
+| `pja78` | JPEG: Huffman and arithmetic, sequential and progressive (stream v7) | 32,954 B | H sized per block by the codec (`$3`) |
+| `pjax78` | JPEG that needs PJA's format v6: MPO, Ultra HDR, 12-bit, DNL, DRI without RST (stream v7) | 33,197 B | the same |
+| `pja7`, `pjax7` (2.1.0 to 2.4.0) | the same, compiled with opt=2 | 35,104 B, 35,211 B | the same |
 | `pja` (up to 2.0.3) | JPEG: Huffman and arithmetic, sequential and progressive | 62,294 B | the same |
-| `pjalso` | JPEG-LS: lossless and near-lossless, any interleave | 24,076 B | the same |
+| `pjals8` | JPEG-LS: lossless and near-lossless, any interleave | 22,430 B | the same |
+| `pjalso` (2.4.0) | the same, compiled with opt=2 | 24,076 B | the same |
 | `pjals` (up to 2.3.0) | the same, its decoder without the optimizer | 55,989 B | the same |
 | `pjax` (up to 2.0.3) | JPEG that needs PJA's format v6: MPO, Ultra HDR, 12-bit, DNL, DRI without RST | 57,709 B | the same |
-| `pjallo` | lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1–7 | 15,058 B | the same |
+| `pjall8` | lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1–7 | 13,901 B | the same |
+| `pjallo` (2.4.0) | the same, compiled with opt=2 | 15,058 B | the same |
 | `pjall` (up to 2.3.0) | the same, its decoder without the optimizer | 30,508 B | the same |
-| `pjalsxo` | JPEG-LS with subsampled components | 25,623 B | the same |
+| `pjalsx8` | JPEG-LS with subsampled components | 24,611 B | the same |
+| `pjalsxo` (2.4.0) | the same, compiled with opt=2 | 25,623 B | the same |
 | `pjalsx` (up to 2.3.0) | the same, its decoder without the optimizer | 60,776 B | the same |
 
 - **Speed in other zpaqs:** PJA models every coefficient, so its decoders are slow:
