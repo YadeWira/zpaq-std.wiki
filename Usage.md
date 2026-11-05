@@ -164,14 +164,22 @@ codecs in one plugin, tried in this order:
   JPEG, a height in a DNL, a DRI without restart markers;
 - `pja7` (since 2.1.0; `pja` up to 2.0.3): JPEG (baseline, progressive,
   arithmetic-coded);
-- `pjall` (since 1.9.0): lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1
-  to 7, point transform, restarts, DNL;
-- `pjals`: JPEG-LS (lossless and near-lossless, any interleave);
-- `pjalsx` (since 1.9.0): JPEG-LS whose components are subsampled.
+- `pjallo` (since 2.4.0; `pjall` from 1.9.0 to 2.3.0): lossless JPEG (SOF3,
+  Huffman): 2 to 16 bits, predictors 1 to 7, point transform, restarts, DNL;
+- `pjalso` (since 2.4.0; `pjals` up to 2.3.0): JPEG-LS (lossless and near-lossless,
+  any interleave);
+- `pjalsxo` (since 2.4.0; `pjalsx` from 1.9.0 to 2.3.0): JPEG-LS whose components are
+  subsampled.
+
+The three o codecs (PJA 0.7.0) are `pjall`, `pjals` and `pjalsx` with the same
+streams and a decoder compiled with more optimization: half the size, and more than
+twice as fast in a zpaq without the plugin. `-sa:pjall`, `-sa:pjals` and
+`-sa:pjalsx` still work and mean the o codecs; archives written with the old ones
+are still read.
 
 `-sa` alone and `-sa:pja` use the whole family; a codec's own name uses only that
 codec. The family writes the same blocks as
-`-sae:pja:pjax7+2:pja7+2:pjall+2:pjals+2:pjalsx+2`.
+`-sae:pja:pjax7+2:pja7+2:pjallo+2:pjalso+2:pjalsxo+2`.
 
 ### Using it: commands and examples
 
@@ -185,11 +193,11 @@ archive in silence.
 
 | You write | Codecs tried on each file, in order |
 |---|---|
-| `-sa` | the family: `pjax7`, `pja7`, `pjall`, `pjals`, `pjalsx` |
+| `-sa` | the family: `pjax7`, `pja7`, `pjallo`, `pjalso`, `pjalsxo` |
 | `-sa:pja` | the same family |
 | `-sa:pja7` | only `pja7` (ordinary JPEG) |
 | `-sa:pjax7` (or `-sa:pjax`) | only `pjax7` (MPO, Ultra HDR, 12-bit JPEG...) |
-| `-sa:pjall:pjals:pjalsx` | those three, in that order |
+| `-sa:pjallo:pjalso:pjalsxo` (or `-sa:pjall:pjals:pjalsx`) | those three, in that order |
 
 Each of them also uses the codec's z variant for a block when it is smaller (see
 below); you never name the z codecs. A name may appear once: `-sa:pja:pja7` is
@@ -239,7 +247,7 @@ previous file in one block, what goes to `-m` and why, and each block's sizes an
 checks:
 
 ```
-zpaq-std a test.zpaq c:\photos -sat:pja:pjax7:pja7:pjall:pjals:pjalsx
+zpaq-std a test.zpaq c:\photos -sat:pja:pjax7:pja7:pjallo:pjalso:pjalsxo
 ```
 
 ```
@@ -281,7 +289,8 @@ restart markers) gives JPEGs that differ byte for byte, but their PJA streams sh
 long stretches. So `-sa` also runs zpaq's level 1 LZ77 (the `-m1` method) over the
 streams of a block's files, and a match may reach back into the files before it in
 the block. The block then carries the codec's **z variant** (`pja7z`, `pjax7z`,
-`pjallz`, `pjalsz`, `pjalsxz`; `pjaz` and `pjaxz` up to 2.0.3): the same decoder with
+`pjallzo`, `pjalszo`, `pjalsxzo`; `pjallz`, `pjalsz` and `pjalsxz` up to 2.3.0, `pjaz`
+and `pjaxz` up to 2.0.3): the same decoder with
 an LZ77 expander in front.
 
 - It is automatic: a block goes as z only when that takes fewer bytes, LZ77 output

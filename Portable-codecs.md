@@ -478,6 +478,11 @@ them in ZPAQL and froze them: `pja` and `pjals` with its version 0.0.1, `pjax` w
 0.0.6 (both in zpaq-std since 1.9.0, with PJA 0.0.8), and `pja7` and `pjax7`, PJA's
 stream v7, with 0.6.0 (in zpaq-std since 2.1.0, where they take the place of `pja`
 and `pjax`; those two stay in the plugin, to read the archives made with them).
+PJA 0.7.0 (in zpaq-std since 2.4.0) recompiled the decoders of `pjall`, `pjals` and
+`pjalsx`, which had been built without zpaqlc's optimizer, with opt=2: the o codecs
+`pjallo`, `pjalso` and `pjalsxo` (and their z) read the same streams, take half the
+bytes and run 2.2 to 2.3 times as fast in zpaq 7.15; they take the place of the old
+three, which stay in the plugin, to read.
 zpaq-std writes them into the
 blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
 
@@ -486,10 +491,13 @@ blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
 | `pja7` | JPEG: Huffman and arithmetic, sequential and progressive (stream v7) | 35,104 B | H sized per block by the codec (`$3`) |
 | `pjax7` | JPEG that needs PJA's format v6: MPO, Ultra HDR, 12-bit, DNL, DRI without RST (stream v7) | 35,211 B | the same |
 | `pja` (up to 2.0.3) | JPEG: Huffman and arithmetic, sequential and progressive | 62,294 B | the same |
-| `pjals` | JPEG-LS: lossless and near-lossless, any interleave | 55,989 B | the same |
+| `pjalso` | JPEG-LS: lossless and near-lossless, any interleave | 24,076 B | the same |
+| `pjals` (up to 2.3.0) | the same, its decoder without the optimizer | 55,989 B | the same |
 | `pjax` (up to 2.0.3) | JPEG that needs PJA's format v6: MPO, Ultra HDR, 12-bit, DNL, DRI without RST | 57,709 B | the same |
-| `pjall` | lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1–7 | 30,508 B | the same |
-| `pjalsx` | JPEG-LS with subsampled components | 60,776 B | the same |
+| `pjallo` | lossless JPEG (SOF3, Huffman): 2 to 16 bits, predictors 1–7 | 15,058 B | the same |
+| `pjall` (up to 2.3.0) | the same, its decoder without the optimizer | 30,508 B | the same |
+| `pjalsxo` | JPEG-LS with subsampled components | 25,623 B | the same |
+| `pjalsx` (up to 2.3.0) | the same, its decoder without the optimizer | 60,776 B | the same |
 
 - **Speed in other zpaqs:** PJA models every coefficient, so its decoders are slow:
   22 MB of photos take about a minute in zpaq 7.15 or in zpaq-std without the
