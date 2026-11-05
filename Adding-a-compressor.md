@@ -159,8 +159,9 @@ from the start. No floating point in the model.
 **Let several files share a block.** Answer 1 to `query(ZS_QUERY_SEGMENTS)` and make
 the decoder start afresh at the end of each segment (it sees `a > 255` there). Only
 H, M and the registers persist: everything your decoder keeps between bytes
-(counters, state, a heap) must go back to zero. zpaq-std then puts consecutive files
-your codec takes in one block, one segment each, up to 32 MB, and the decoder travels
+(counters, state, a heap) must go back to zero. zpaq-std then puts the files your
+codec takes in one block, one segment each, up to 32 MB (the other files wait until
+it is full), and the decoder travels
 once per block instead of once per file. For files of a few hundred KB this is most
 of the gain.
 

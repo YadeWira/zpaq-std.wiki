@@ -45,7 +45,7 @@ compressors/
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 ├── sylz/         3 .pas + 1 .c  (syc v0.5.4; Free Pascal, plugin only)
-├── pja/         10 .pas + 9 .inc + 2 .c (PJA 0.6.3, -sa: JPEG, lossless JPEG, JPEG-LS; Free Pascal and C, plugin only)
+├── pja/         10 .pas + 9 .inc + 2 .c (PJA 0.6.4, -sa: JPEG, lossless JPEG, JPEG-LS; Free Pascal and C, plugin only)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 

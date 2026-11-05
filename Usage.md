@@ -266,8 +266,10 @@ it means `pjax7`. Archives made with `pja` and
   name; everything else is compressed as `-m`/`-ma` say.
 - Every block carries PJA's ZPAQL decoder, so **any zpaq extracts the archive
   without the plugin** (slowly: the decoder is big). zpaq-std with the plugin
-  decodes natively. Consecutive files go into one block, one segment each, so the
-  decoder is written once per block, not once per photo.
+  decodes natively. The files a codec takes go into one block, one segment each,
+  so the decoder is written once per block, not once per photo. Since 2.3.0 the
+  other files wait until that block is full, so they no longer split it: in
+  folders where photos sit among other files, `-sa` writes 1-2% less.
 - Every block is decoded back by the plugin before it is written; one that does not
   come back identical is compressed as `-m` says.
 - Since 1.8.0, `-sa` warns that it is experimental (00737); 1.7.0 does not.

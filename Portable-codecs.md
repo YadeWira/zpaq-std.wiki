@@ -495,9 +495,9 @@ blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
   22 MB of photos take about a minute in zpaq 7.15 or in zpaq-std without the
   plugin, against 6 s with it.
 - **Several files per block:** the decoders start afresh at the end of each segment
-  (`ZS_QUERY_SEGMENTS`), so zpaq-std puts consecutive photos into one block, one
-  segment each, and the 60 KB decoder is written once per block instead of once
-  per photo. Those blocks are tagged `zpaqstd-sm<e|t>:`; zpaq-std 1.4.0 to 1.6.0 do
+  (`ZS_QUERY_SEGMENTS`), so zpaq-std puts the photos into one block, one
+  segment each (since 2.3.0 the other files wait until it is full), and the 60 KB
+  decoder is written once per block instead of once per photo. Those blocks are tagged `zpaqstd-sm<e|t>:`; zpaq-std 1.4.0 to 1.6.0 do
   not know the tag and run the block's ZPAQL, which reads them correctly.
 - **Checked:** 79 JPEG and JPEG-LS files of the corpus, with one file per block and
   several, extract identically with zpaq 7.15, zpaq-std with and without the
