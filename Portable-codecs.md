@@ -475,8 +475,8 @@ With ZPAQPPMD every `-ma` codec is portable.
 
 ## The `-sa` codecs: PJA's decoders
 
-**Experimental, not recommended yet.** PJA is new: until it has had more use, keep
-another copy of what you archive with `-sa`.
+Stable since 2.6.0: PJA 0.9.0 froze its codecs (names, streams and ZPAQL decoders),
+and 0.9.6 added `pja2k`, JPEG 2000, frozen too.
 
 `-sa` (since 1.7.0) is portable too, but its decoders are not zpaq-std's: they come
 from [PJA](https://github.com/YadeWira/PJA), the codec's own project, which wrote
@@ -493,7 +493,10 @@ three, which stay in the plugin, to read. PJA 0.8.0 (in zpaq-std since 2.5.0) co
 every decoder `-sa` uses at zpaqlc's next level, opt=3: the 8 codecs `pjax78`, `pja78`,
 `pjall8`, `pjals8` and `pjalsx8` (and their z, `pjax7z8`, `pja7z8`, `pjallz8`...) are
 3 to 8% smaller and a little faster, and take the place of `pjax7`, `pja7` and the o
-codecs, which stay in the plugin too.
+codecs, which stay in the plugin too. PJA 0.9.6 (in zpaq-std since 2.6.0) adds
+`pja2k`, JPEG 2000 (JP2, JPX, JPM, Motion JPEG 2000 and raw codestreams), with no z
+variant; its decoder is the only one that takes two arguments, H and M, from the
+codec's query (`comp 0 0 $3 $4 0`).
 zpaq-std writes them into the
 blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
 
@@ -513,10 +516,12 @@ blocks as it gets them from the plugin (`data(ZS_DATA_ZPAQL_ARGS)`).
 | `pjalsx8` | JPEG-LS with subsampled components | 24,611 B | the same |
 | `pjalsxo` (2.4.0) | the same, compiled with opt=2 | 25,623 B | the same |
 | `pjalsx` (up to 2.3.0) | the same, its decoder without the optimizer | 60,776 B | the same |
+| `pja2k` | JPEG 2000: codestreams in PJA's modes 0 and 1 (HTJ2K stays as bytes) | 51,521 B | H and M sized per block by the codec (`$3`, `$4`) |
 
 - **Speed in other zpaqs:** PJA models every coefficient, so its decoders are slow:
   22 MB of photos take about a minute in zpaq 7.15 or in zpaq-std without the
-  plugin, against 6 s with it.
+  plugin, against 6 s with it. `pja2k` is slower still: 18 MB of JPEG 2000 take
+  about 5 minutes without the plugin, against 10 s with it.
 - **Several files per block:** the decoders start afresh at the end of each segment
   (`ZS_QUERY_SEGMENTS`), so zpaq-std puts the photos into one block, one
   segment each (since 2.3.0 the other files wait until it is full), and the 60 KB

@@ -152,11 +152,10 @@ FRANZKEY='hunter2' zpaq-std a secret.zpaq /private -ma:flzma2:5
 
 ## Specific Algorithms: `-sa`
 
-**Experimental, not recommended yet** (since 1.7.0): PJA is new, so keep another copy
-of what you archive with it.
+Stable since 2.6.0 (experimental from 1.7.0 to 2.5.0).
 
 `-sa` (*specific algorithms*) uses zpaq-std's own codecs for specific formats, losslessly and on top of any
-`-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, five
+`-m`/`-ma`. Today that is [PJA](https://github.com/YadeWira/PJA)'s family, six
 codecs in one plugin, tried in this order:
 
 - `pjax78` (since 2.5.0; `pjax7` 2.1.0 to 2.4.0, `pjax` 1.8.0 to 2.0.3): JPEG that
@@ -169,7 +168,11 @@ codecs in one plugin, tried in this order:
 - `pjals8` (since 2.5.0; `pjalso` in 2.4.0, `pjals` up to 2.3.0): JPEG-LS (lossless
   and near-lossless, any interleave);
 - `pjalsx8` (since 2.5.0; `pjalsxo` in 2.4.0, `pjalsx` 1.9.0 to 2.3.0): JPEG-LS whose
-  components are subsampled.
+  components are subsampled;
+- `pja2k` (since 2.6.0): JPEG 2000: JP2, JPX, JPM, Motion JPEG 2000 and raw
+  codestreams (HTJ2K codestreams stay as bytes; a file that is only HTJ2K is not
+  taken). It has no z variant. Its decoder is slow without the plugin, and `-sa`
+  checks every block with it, so writing JPEG 2000 is slow too (about 0.3 MB/s).
 
 The o codecs (PJA 0.7.0, in 2.4.0) were `pjall`, `pjals` and `pjalsx` with the same
 streams and a decoder compiled with more optimization: half the size, and more than
@@ -181,7 +184,7 @@ the older codecs are still read.
 
 `-sa` alone and `-sa:pja` use the whole family; a codec's own name uses only that
 codec. The family writes the same blocks as
-`-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2`.
+`-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2:pja2k+2`.
 
 ### Using it: commands and examples
 
@@ -195,11 +198,12 @@ archive in silence.
 
 | You write | Codecs tried on each file, in order |
 |---|---|
-| `-sa` | the family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8` |
+| `-sa` | the family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8`, `pja2k` |
 | `-sa:pja` | the same family |
 | `-sa:pja78` (or `-sa:pja7`) | only `pja78` (ordinary JPEG) |
 | `-sa:pjax78` (or `-sa:pjax7`, `-sa:pjax`) | only `pjax78` (MPO, Ultra HDR, 12-bit JPEG...) |
 | `-sa:pjall8:pjals8:pjalsx8` (or `-sa:pjall:pjals:pjalsx`) | those three, in that order |
+| `-sa:pja2k` | only `pja2k` (JPEG 2000) |
 
 Each of them also uses the codec's z variant for a block when it is smaller (see
 below); you never name the z codecs. A name may appear once: `-sa:pja:pja7` is
@@ -249,7 +253,7 @@ previous file in one block, what goes to `-m` and why, and each block's sizes an
 checks:
 
 ```
-zpaq-std a test.zpaq c:\photos -sat:pja:pjax78:pja78:pjall8:pjals8:pjalsx8
+zpaq-std a test.zpaq c:\photos -sat:pja:pjax78:pja78:pjall8:pjals8:pjalsx8:pja2k
 ```
 
 ```
@@ -282,7 +286,8 @@ it means `pjax7`. Archives made with `pja` and
   folders where photos sit among other files, `-sa` writes 1-2% less.
 - Every block is decoded back by the plugin before it is written; one that does not
   come back identical is compressed as `-m` says.
-- Since 1.8.0, `-sa` warns that it is experimental (00737); 1.7.0 does not.
+- From 1.8.0 to 2.5.0, `-sa` warned that it was experimental (00737); 1.7.0 and,
+  since it is stable, 2.6.0 do not.
 
 ### What repeats across photos: the z codecs (since 1.10.0)
 
