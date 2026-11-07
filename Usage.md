@@ -95,6 +95,29 @@ Codecs that are not part of zpaq-std can be used from a plugin in `codecs/` with
 
 **`codecinfo`** lists every `-ma` codec: stable or experimental, levels, default, ZPAQL decoder, library and version, and whether it is built in, a plugin, or missing; then the plugins in `codecs/` that are not part of zpaq-std. **`codecinfo <codec>`** (or `codecinfoex <codec>`) shows one codec's card: author, repository, licence, the release or commit it comes from, format, and the SHA-256 of its plugin file and of its ZPAQL decoder. `codecinfoex` alone shows every card.
 
+**`scanfiles <folder>...`** (since 2.7.0) shows what kinds of files a folder holds, before you archive it: how many and how big, the biggest kind first, judged by their contents (the signature in each file's first 4 KB; 64 KB of a JPEG), with the `-sa` codec that would try each kind. It also counts the files whose extension says another kind, such as a PNG named `.jpg` or a base64 text named `.jpg`; `-verbose` lists them one by one. `-fastsf` judges by the extension only: much faster, but a PNG named `.jpg` counts as a JPEG, and there is no check of the extensions. `-t` reads with several threads (`-t0`: one per core; on a hard disk, few).
+
+```
+zpaq-std scanfiles c:\photos -t0
+zpaq-std scanfiles /home/me -t0 -fastsf
+```
+
+```
+  kind                                    files         size       %  -sa
+  JPEG                                       74      78.5 MB   74.8%  pja78
+  JPEG 2000 (JP2)                            10      13.0 MB   12.3%  pja2k
+  JPEG (MPO)                                  2      11.5 MB   10.9%  pjax78
+  JPEG 2000 (JPM)                             1     868.0 KB    0.8%  pja2k
+  JPEG 2000 (codestream)                      3     626.1 KB    0.6%  pja2k
+  JPEG-LS                                     8     530.5 KB    0.5%  pjals8
+  JPEG-LS (subsampled)                        1      50.6 KB    0.0%  pjalsx8
+  JPEG (12 bits)                              2      24.8 KB    0.0%  pjax78
+
+8 kinds; 101 files (105.0 MB) are of a kind -sa tries
+1 file whose extension says another kind (-verbose lists them):
+       1 .jp2 file that is JPEG
+```
+
 **Ranges, defaults and versions live in one place only:** the
 [`-ma` table in the README](https://github.com/YadeWira/zpaq-std#external-compression--maalgon),
 which `codecinfo` shows too (a test checks that the two agree).
