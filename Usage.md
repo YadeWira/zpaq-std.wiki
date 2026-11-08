@@ -194,8 +194,8 @@ codecs in one plugin, tried in this order:
   components are subsampled;
 - `pja2k` (since 2.6.0): JPEG 2000: JP2, JPX, JPM, Motion JPEG 2000 and raw
   codestreams (HTJ2K codestreams stay as bytes; a file that is only HTJ2K is not
-  taken). It has no z variant. Its decoder is slow without the plugin, and `-sa`
-  checks every block with it, so writing JPEG 2000 is slow too (about 0.3 MB/s).
+  taken). It has no z variant. It is slow: the plugin writes and reads about 0.3 MB/s,
+  and a zpaq without the plugin runs its ZPAQL decoder several times slower still.
 
 The o codecs (PJA 0.7.0, in 2.4.0) were `pjall`, `pjals` and `pjalsx` with the same
 streams and a decoder compiled with more optimization: half the size, and more than
