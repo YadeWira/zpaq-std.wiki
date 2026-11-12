@@ -50,7 +50,9 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 | `-nomore` | Disable the internal pager (needed over SSH) |
 | `-space` | Do not check free space / writeability |
 | `-key <pass>` / `FRANZKEY` env | Encrypt the archive (AES); the env var keeps the password off the command line |
-| `-franzen`, `FRANZFRANZEN` | Not in zpaq-std: Franzen (ChaCha20, `.franzen` archives) is in zpaqfranz's full build only, and zpaq-std is built from its open build. Since 2.2.0 they stop with exit code 2 (00739, 00741; a `.franzen` archive: 00740) instead of writing the archive in clear; open a `.franzen` archive with zpaqfranz |
+| `-franzen <pass>` / `FRANZFRANZEN` env | Encrypt the archive with Franzen (ChaCha20-Poly1305), as `archive.zpaq.franzen` (since 2.8.0, with zpaqfranz 65.18's built-in franzsodium; the same files as zpaqfranz). The `franzen` command encrypts and decrypts single files. From 2.2.0 to 2.7.2 these stopped with an error |
+| `-lean` `-fast` `-normal` `-good` `-better` `-ultra` `-max` | The levels by name (since 2.8.0): `-m80` with two threads, `-m80`, `-m8` (the default), `-m9`, `-m7`, `-m6`, `-m5`. One only, and not with `-m` |
+| `-lfast` / `-nolfast` | Store (the default) or not the history for a fast `l`. Until 2.7.2 this was `-fast` / `-nofast`; `-fast` is now a level, `-nofast` still works |
 
 ## Renaming with `-to`
 
