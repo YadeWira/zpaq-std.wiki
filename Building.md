@@ -19,7 +19,7 @@ compressors/
 ├── zstd/         1 src +  2 h   (amalgamated)
 ├── fl2/         13 src + 22 h   (fast-lzma2)
 ├── lz5/          2 src +  4 h
-├── lz6/          2 src +  4 h   (YadeWira, BSD-2; frozen, see VERSION.txt)
+├── lz6/          5 src +  7 h   (lz6 2.1.0: lz6.c, lz6hc.c BSD-2; entropy/, its seq engine, MIT; see VERSION.txt)
 ├── lzmasdk/      7 src + 14 h   (LZMA SDK 26.05, public domain)
 ├── zpaqlzma/     ZPAQL decoders: kaitz's LZMA1 and ZPAQFLZMA2 (public domain)
 ├── zpaqdeflate/  ZPAQDEFLATE, and gen.py that generates it
@@ -44,9 +44,9 @@ compressors/
 ├── lzfse/        7 src +  7 h   (lzfse-ex, + lzvn helpers)
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
-├── sylz/         3 .pas + 1 .c  (syc v0.6.0; Free Pascal, plugin only)
-├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.9, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
-├── ppa/         PPA 0.2.0 (-sa: PNG, APNG, MNG; Free Pascal and C, plugin only; brings its own copy of PJA in vendor/)
+├── sylz/         3 .pas + 1 .c  (syc v0.7.0; Free Pascal, plugin only)
+├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.10, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
+├── ppa/         PPA 0.2.1 (-sa: PNG, APNG, MNG; Free Pascal and C, plugin only; brings its own copy of PJA in vendor/)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 
@@ -87,7 +87,7 @@ system ignores case.
 All six platforms are built and tested on every push by CI
 (`.github/workflows/ci.yml`): every built-in method compresses, extracts and tests,
 and the archives are compared byte for byte. AArch64 and macOS write the very bytes
-of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz6:0`,
+of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz6hc:0`,
 `-ma:lz4f`, `-ma:lz5f`: other valid streams). Windows archives also store each file's
 creation date, so Windows x86 is compared with Windows x64. Since 1.9.1 every
 platform has a release binary (the macOS one is CI's, built with

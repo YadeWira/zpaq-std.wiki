@@ -89,7 +89,7 @@ original by more than 16 bytes, the block is stored natively instead.
 
 The codecs: `lz4` / `lz4hc` / `lz4f`, `zstd`, `flzma2`, `lz5` / `lz5hc` / `lz5f`,
 `lzma`, `lizard`, `bzip2`, `bzip3`, `brotli`, `snappy`, `deflate`, `lz`, `lzav`,
-`hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, `kanzi`, `uflzma2`, `zxc`, `lz6`, and the experimental `bz2` and `sylz` (sylz only as a plugin, `codecs/sylz.dll` or `.so`; its levels are 0 to 10, 0 the fastest).
+`hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, `kanzi`, `uflzma2`, `zxc`, `lz6`, `lz6hc`, and the experimental `bz2` and `sylz` (sylz only as a plugin, `codecs/sylz.dll` or `.so`; its levels are 0 to 10, 0 the fastest).
 
 Codecs that are not part of zpaq-std can be used from a plugin in `codecs/` without rebuilding: `-mae:<file>:<codec>[:<level>]` for finished external codecs (it requires the codec's ZPAQL decoder and warns that the codec is not official) and `-mat:...` to test one while writing it (it shows every block's sizes and times and checks both decoders). See [[Adding a compressor|Adding-a-compressor]].
 
@@ -154,7 +154,8 @@ Every `-ma` block carries its decoder in ZPAQL, named here; the details of each 
 | `ppmd` | ZPAQPPMD | PPMd var.H (7-Zip SDK); the level is the model order |
 | `kanzi` | ZPAQKANZI1B, 3B, 5C, 7B, 8B | kanzi's own levels: 1 = LZX, 2 = DNA + LZ + Huffman, 3 = TEXT + UTF + PACK + MM + LZX with Huffman, 4 = TEXT + UTF + EXE + PACK + MM + ROLZ, 5 = TEXT + UTF + BWT + RANK + ZRLT with ANS, 6 = the same with SRT and FPAQ, 7 = LZP + TEXT + UTF + BWT + LZP with CM, 8 = EXE + RLT + TEXT + UTF + DNA with TPAQ, 9 = the same with TPAQX. 8 and 9 are slow and need a lot of memory in other zpaqs |
 | `zxc` | ZPAQZXC | format 9, a fast LZ built for decompression speed; 6 and 7 add Huffman |
-| `lz6` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format) |
+| `lz6` | ZPAQLZ6SEQ | since 2.10.0, lz6's seq engine (LZ + tANS and Huffman): levels 1 to 13, 7 by default; other zpaqs need 64 MiB a block to extract |
+| `lz6hc` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format): 0 fast (the default), 1 to 15 HC. It was `-ma:lz6` up to 2.9.0 |
 | `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit 517948e, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
 | `sylz` (experimental) | ZPAQSYLZ | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest |
 | `lz4` / `lz4hc` / `lz4f`, `lzav` | LZ4 / LZAV, frozen | LZ4 1.11.0 and LZAV 7.1, zpaq-std's own again since 2.0.0 (zpaqfranz dropped them in 65.5d); LZ4 writes the blocks of 1.x, LZAV its format 4 since 2.5.0 |
@@ -401,7 +402,7 @@ zpaq-std a backup.zpaq /data -m3 -franztime
 
 ## Portability
 
-**All 29 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
+**All 30 `-ma` switches write archives that any zpaq extracts** (zpaq 7.15,
 zpaqfranz, and zpaq-std from pre20 on). `-ma:lz4*` writes the LZ4 blocks of 1.x
 (zpaqfranz 65.3-65.4's `-m6`), `-ma:lzav` LZAV's format 4 since 2.5.0 (the `-m7` blocks are read); `-turbo` works with every `-ma` codec. The details are on
 [[Portable codecs|Portable-codecs]].
