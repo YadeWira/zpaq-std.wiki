@@ -44,8 +44,9 @@ compressors/
 ├── lzfse/        7 src +  7 h   (lzfse-ex, + lzvn helpers)
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
-├── sylz/         3 .pas + 1 .c  (syc v0.5.4; Free Pascal, plugin only)
-├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.6, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
+├── sylz/         3 .pas + 1 .c  (syc v0.6.0; Free Pascal, plugin only)
+├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.9, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
+├── ppa/         PPA 0.2.0 (-sa: PNG, APNG, MNG; Free Pascal and C, plugin only; brings its own copy of PJA in vendor/)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 
@@ -172,8 +173,8 @@ make clean && make plugins CROSS_COMPILE=i686-w64-mingw32- \
 ### Free Pascal and Rust codecs: always plugins
 
 A codec in Free Pascal or Rust is never linked into the program: both builds load it
-from `codecs/` (today sylz, and PJA for `-sa`, built as its `compressors/pja/VENDOR.md`
-says). `make fpc-plugins` builds just those, into
+from `codecs/` (today sylz, and PJA and PPA for `-sa`, built as their `VENDOR.md`
+say). `make fpc-plugins` builds just those, into
 `plugins/codecs/`, for the `extra-codecs` download that goes next to the full
 program; `make plugins` builds them with the rest. They need **Free Pascal 3.2.2**
 (`fpc`, with the x86_64-linux and x86_64-win64 units). For Windows x86 they need a

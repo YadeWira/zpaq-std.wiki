@@ -156,6 +156,20 @@ is all they are used for, divisions split into a quotient and a remainder that f
 in 32 bits, 64-bit masks as counts and loops. Better: design the model for ZPAQL
 from the start. No floating point in the model.
 
+**Say what you recommend for the files you do not take (2.9.0).** `zpaqstd_detect_v1`
+may answer **2**: "of my format, but I do not take it". Your card (`ZS_DATA_INFO`) may
+carry `fallback_ma=<codec>[:<level>],...` and `fallback_m=<n>,...`, up to five each,
+the best first; an entry zpaq-std does not know is skipped. With `+rcmd` or `-rcmd`
+zpaq-std writes those files with the first method of your lists that it has. Without
+it, and in older versions, 2 is 0.
+
+**Cap the weight of a group if your decoder is slow by something other than bytes
+(2.9.0).** Answer `query(ZS_QUERY_GROUP_WEIGHT)` (5) with the most "weight" a group
+of your files may hold, and `query(ZS_QUERY_WEIGHT)` (4) with the weight of one file,
+in your own measure (PPA: the bytes of an image's pixels). zpaq-std closes the group
+before the file that would pass the cap; a file heavier than the cap goes alone.
+`tools/plugin_example/zs_example.c` has both (`rlew`, and detect's answer 2).
+
 **Let several files share a block.** Answer 1 to `query(ZS_QUERY_SEGMENTS)` and make
 the decoder start afresh at the end of each segment (it sees `a > 255` there). Only
 H, M and the registers persist: everything your decoder keeps between bytes

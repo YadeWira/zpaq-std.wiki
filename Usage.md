@@ -207,9 +207,23 @@ the same for all five, at PJA's compiler's next level: 3 to 8% smaller than `pja
 `pjals`, `pjalsx`...) still work and mean the 8 codecs; archives written with any of
 the older codecs are still read.
 
-`-sa` alone and `-sa:pja` use the whole family; a codec's own name uses only that
+`-sa:pja` uses the whole family; a codec's own name uses only that
 codec. The family writes the same blocks as
 `-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2:pja2k+2`.
+
+**PNG: `ppa1` (since 2.9.0, EXPERIMENTAL).** A second plugin,
+[PPA](https://github.com/YadeWira/PPA) 0.2.0 (`codecs/ppa.dll` or `.so`, in the same
+`extra-codecs` download), takes PNG, APNG and MNG files whose images are 8-bit gray,
+gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file. It rebuilds their
+deflate streams and gives each file back byte for byte. `-sa:ppa` (or `-sa:ppa1`)
+uses it, and warns that it is experimental (00737). A group of its files holds at
+most 7 MiB of image: a zpaq without the plugin runs its ZPAQL decoder, which takes
+time by the pixels.
+
+**`-sa` alone** means, since 2.9.0, every codec whose plugin is in `codecs/`: PJA's
+six, then `ppa1`. A plugin that is not there is named and its codecs are left out
+(00788); with no plugin at all `-sa` stops (00730). A codec you write by name needs
+its plugin, as before. `-sa:pja` is what `-sa` was up to 2.8.0.
 
 ### Using it: commands and examples
 
@@ -223,8 +237,10 @@ archive in silence.
 
 | You write | Codecs tried on each file, in order |
 |---|---|
-| `-sa` | the family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8`, `pja2k` |
-| `-sa:pja` | the same family |
+| `-sa` | every codec whose plugin is there: PJA's family, then `ppa1` (2.9.0; up to 2.8.0, PJA's family) |
+| `-sa:pja` | PJA's family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8`, `pja2k` |
+| `-sa:ppa` (or `-sa:ppa1`) | only `ppa1` (PNG, APNG, MNG; experimental) |
+| `-sa:pja+rcmd`, or `-sa -rcmd` | the same codecs; the files of their formats that they do not take go with the method the codec recommends (see below) |
 | `-sa:pja78` (or `-sa:pja7`) | only `pja78` (ordinary JPEG) |
 | `-sa:pjax78` (or `-sa:pjax7`, `-sa:pjax`) | only `pjax78` (MPO, Ultra HDR, 12-bit JPEG...) |
 | `-sa:pjall8:pjals8:pjalsx8` (or `-sa:pjall:pjals:pjalsx`) | those three, in that order |
@@ -287,6 +303,19 @@ photos/b.jpg: pja78 takes it, in the same block as the previous file
 photos/c.jpg: pja78 would take it, but part of it is already in the archive: compressed as -m says
 photos/a.jpg and 10 more: pja7z, 2.051.335 -> 651.254 bytes (31.7%) in 11 files, one segment each
 ```
+
+**`+rcmd`: the codec recommends a method (since 2.9.0, only when asked for).** A codec
+knows its format: a JPEG that PJA does not take is still a JPEG, and PJA knows which
+of zpaq-std's methods does best on it. With `-sa:<codec>+rcmd` (or `-rcmd`, for every
+codec; also with `-sae` and `-sat`) the files of a codec's format that it does not
+take, those it would take that are partly in the archive already, and a group it
+takes that gives no gain are written with the method the codec recommends: the first
+`-ma` codec of its list that this zpaq-std has, else the first `-m` level of its
+list. Every other file goes as the command says. A recommended `-ma` has to pay for
+its ZPAQL decoder, or the block goes as the command says. It is optional because it
+is a trade: with a strong `-m` (`-m5`) the recommended method is usually faster and a
+little bigger; with the default method it is usually smaller. `-sat` shows, file by
+file, what each got. `-rcmd` without `-sa` is an error (00786).
 
 Use `-sat` only to look: a test archive is not meant to be kept. Since 2.2.1, `-sa`
 itself prints one line with the codecs it uses, and `-sa -verbose` their details.

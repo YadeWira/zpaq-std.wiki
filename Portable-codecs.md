@@ -475,6 +475,11 @@ With ZPAQPPMD every `-ma` codec is portable.
 
 ## The `-sa` codecs: PJA's decoders
 
+Since 2.9.0 there is a second family, experimental: [PPA](https://github.com/YadeWira/PPA)'s
+`ppa1` (PNG, APNG, MNG), with its own ZPAQL decoder, written by PPA's project as PJA's
+are. Its decoder takes time by the pixels of the images, so zpaq-std keeps a group of
+its files to 7 MiB of image (the codec gives the cap: see "Adding a compressor").
+
 Stable since 2.6.0: PJA 0.9.0 froze its codecs (names, streams and ZPAQL decoders),
 and 0.9.6 added `pja2k`, JPEG 2000, frozen too.
 
