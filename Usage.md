@@ -157,7 +157,8 @@ Every `-ma` block carries its decoder in ZPAQL, named here; the details of each 
 | `lz6` | ZPAQLZ6SEQ | since 2.10.0, lz6's seq engine (LZ + tANS and Huffman): levels 1 to 13, 7 by default; other zpaqs need 64 MiB a block to extract |
 | `lz6hc` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format): 0 fast (the default), 1 to 15 HC. It was `-ma:lz6` up to 2.9.0 |
 | `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit 517948e, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
-| `sylz` (experimental) | ZPAQSYLZ | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest |
+| `sylz` (experimental) | ZPAQSYLZ4 | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest. Since 2.11.0 it writes sylz format v4 (syc v0.8.0, frozen); what older versions wrote (v2, ZPAQSYLZ) is read as before |
+| `sylzec` (experimental) | ZPAQSYLZ5 | sylz with Huffman-coded literals, in the same plugin file. Since 2.11.0 it writes format v5; what older versions wrote (v3, ZPAQSYLZ3) is read as before |
 | `lz4` / `lz4hc` / `lz4f`, `lzav` | LZ4 / LZAV, frozen | LZ4 1.11.0 and LZAV 7.1, zpaq-std's own again since 2.0.0 (zpaqfranz dropped them in 65.5d); LZ4 writes the blocks of 1.x, LZAV its format 4 since 2.5.0 |
 
 ### Examples
