@@ -31,7 +31,7 @@ compressors/
 ├── zpaqbzip3/    ZPAQBZIP3, and gen.py that generates it
 ├── zpaqlzham/    ZPAQLZHAM (the alpha format, read only), gen.py and ref.py
 ├── zpaqlzham10/  ZPAQLZHAM10 (LZHAM 1.0), gen.py that generates it, and ref.py
-├── zpaqbsc/      ZPAQBSC and its data prefix, gen.py and ref.py
+├── zpaqbsc/      ZPAQBSC, ZPAQBSCB and their data prefix, gen.py and ref.py
 ├── zpaqppmd/     ZPAQPPMD, gen.py and ref.py
 ├── lizard/      10 src + 26 h   (lizard-ex 2.3.2, Lizard 2.1's format, unmodified)
 ├── bzip2/        7 src +  2 h
@@ -46,7 +46,7 @@ compressors/
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 ├── sylz/         3 .pas + 1 .c  (syc v0.10.3; Free Pascal, plugin only)
 ├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.13, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
-├── ppa/         PPA 0.4.0 (-sa: PNG, APNG, MNG; Free Pascal and C, plugin only; brings its own copies of PJA and of libdeflate's compressor in vendor/)
+├── ppa/         PPA 0.6.0 (-sa: PNG, APNG, MNG; Free Pascal and C, plugin only; brings its own copies of PJA, of libdeflate's compressor and of zopfli's deflate in vendor/)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 

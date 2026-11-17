@@ -155,9 +155,9 @@ Every `-ma` block carries its decoder in ZPAQL, named here; the details of each 
 | `lzfse` | ZPAQLZFSE | lzfse-ex, a maintained fork of Apple's LZFSE (same stream) |
 | `hs` | ZPAQHS | heatshrink-ex, a maintained fork of heatshrink 0.4.1 (same stream) |
 | `bzip3` | ZPAQBZIP3 | |
-| `bsc` | ZPAQBSC | the level picks the sort transform (ST3 to ST5) |
+| `bsc` | ZPAQBSC (1 to 9), ZPAQBSCB (10) | the level picks the block sorter: the sort transform ST3 to ST5 (1 to 9, default 3), or the BWT (10, since 2.13.1: about 5 % smaller on text) |
 | `lzh` | ZPAQLZHAM10 | lzham-ex, LZHAM 1.0. Archives from 1.5.1 and earlier hold LZHAM's older alpha format (ZPAQLZHAM): still read, through their own ZPAQL |
-| `ppmd` | ZPAQPPMD | PPMd var.H (7-Zip SDK); the level is the model order |
+| `ppmd` | ZPAQPPMD | PPMd var.H (7-Zip SDK); the level is the model order. Since 2.13.1 `-ma:ppmd:N:M` gives the model M MB of memory (1 to 1024; 64 without `:M`): with a large text, try `-ma:ppmd:10:256`. Each thread takes that memory, and another zpaq needs it again to extract a block |
 | `kanzi` | ZPAQKANZI1B, 3B, 5C, 7B, 8B | kanzi's own levels: 1 = LZX, 2 = DNA + LZ + Huffman, 3 = TEXT + UTF + PACK + MM + LZX with Huffman, 4 = TEXT + UTF + EXE + PACK + MM + ROLZ, 5 = TEXT + UTF + BWT + RANK + ZRLT with ANS, 6 = the same with SRT and FPAQ, 7 = LZP + TEXT + UTF + BWT + LZP with CM, 8 = EXE + RLT + TEXT + UTF + DNA with TPAQ, 9 = the same with TPAQX. 8 and 9 are slow and need a lot of memory in other zpaqs |
 | `zxc` | ZPAQZXC | format 9, a fast LZ built for decompression speed; 6 and 7 add Huffman |
 | `lz6` | ZPAQLZ6SEQ | since 2.10.0, lz6's seq engine (LZ + tANS and Huffman): levels 1 to 13, 7 by default; other zpaqs need 64 MiB a block to extract |
@@ -220,7 +220,7 @@ codec. The family writes the same blocks as
 `-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2:pja2k+2`.
 
 **PNG: `ppa1` (since 2.9.0, EXPERIMENTAL).** A second plugin,
-[PPA](https://github.com/YadeWira/PPA) 0.2.0 (`codecs/ppa.dll` or `.so`, in the same
+[PPA](https://github.com/YadeWira/PPA) 0.6.0 (`codecs/ppa.dll` or `.so`, in the same
 `extra-codecs` download), takes PNG, APNG and MNG files whose images are 8-bit gray,
 gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file. It rebuilds their
 deflate streams and gives each file back byte for byte. `-sa:ppa` (or `-sa:ppa1`)

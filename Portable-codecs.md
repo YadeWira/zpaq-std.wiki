@@ -77,7 +77,8 @@ switch stays the same; the name is what the block holds.
 | `-ma:lzh` | **ZPAQLZHAM10** | LZHAM 1.0 (lzham-ex, 1 MB dictionary), zpaq-std | 17,542 B | 32–94 / 2.7–8.5 MB/s | compressed + output + 64 KB (H) |
 | `-ma:lzh` up to 1.5.1 | **ZPAQLZHAM** | LZHAM's pre-1.0 alpha format (1 MB dictionary), zpaq-std | ~23.7 KB | 5–50 / 0.4–4 MB/s | compressed + output + 512 KB (H) |
 | `-ma:bsc` | **ZPAQBSC** | libbsc 3.4.0 (ST3–ST5 + static QLFC), zpaq-std | ~11.1 KB | 2–9 / 0.3–0.6 MB/s | 40 KB prefix + compressed + 2 × block (M), 4 MB + 4 × block (H) |
-| `-ma:ppmd` | **ZPAQPPMD** | PPMd var.H (Ppmd7, 7-Zip SDK, 7z range coder), zpaq-std | ~9.1 KB | 0.6–3.5 / 0.1–0.2 MB/s | 64 MB model heap + compressed (M) |
+| `-ma:bsc:10` | **ZPAQBSCB** | libbsc 3.4.0 (BWT + static QLFC), zpaq-std, since 2.13.1 | ~10.3 KB | as ZPAQBSC | as ZPAQBSC |
+| `-ma:ppmd` | **ZPAQPPMD** | PPMd var.H (Ppmd7, 7-Zip SDK, 7z range coder), zpaq-std | ~9.1 KB | 0.6–3.5 / 0.1–0.2 MB/s | the model heap (64 MB, or the M of `-ma:ppmd:N:M`) + compressed (M) |
 
 `lz6` has its own decoder, ZPAQLZ6, since 65.4m-pre43: same block format as ZPAQLZ5, a program of its own, so lz5 and lz6 never share a decoder again (if either needs a new one, the other is untouched).
 
@@ -498,10 +499,19 @@ Archives written by older versions with these codecs (non-portable, the
   7.15 on 177 streams (59 inputs up to 17.5 MB, ST3/ST4/ST5); pre20 to pre40,
   zpaqfranz and zpaq 7.15 extract it identically.
 
+- **ZPAQBSCB** (`-ma:bsc:10`, since 2.13.1): the same block with libbsc's
+  Burrows-Wheeler transform in place of the sort transform. It is ZPAQBSC with the
+  inverse sort transform replaced by the inverse BWT (count the bytes, one link per
+  byte, then one walk from the row of the last byte): the same data prefix, the same
+  QLFC decoder, the same memory. The secondary indexes libbsc appends to blocks of
+  64 KiB or more are not read. Verified against a Python reference and libbsc, with
+  blocks up to 181 MB; zpaq 7.15, zpaqfranz 65.21 and zpaq-std 1.6.0 to 2.13.0
+  extract it identically.
+
 - **ZPAQPPMD** (`-ma:ppmd`, since 65.4m-pre42): PPMd var.H as the 7-Zip SDK has it
   (Ppmd7 with 7z's range coder). Its model lives in a heap and depends on the
   allocator -- it compares heap offsets, glues free blocks and restarts when the
-  memory runs out -- so the decoder reproduces the SDK's 64 MB heap byte for byte:
+  memory runs out -- so the decoder reproduces the SDK's heap byte for byte (64 MB, or what the block says since 2.13.1's `-ma:ppmd:N:M`: the program always read the size from the block):
   12-byte units, free lists, GlueFreeBlocks, RestartModel. ZPAQL has no
   subroutines, so each symbol is done in phases (decode, Rescale, then NextContext
   or UpdateModel, with RestartModel as a flag for the next symbol) and every heavy
