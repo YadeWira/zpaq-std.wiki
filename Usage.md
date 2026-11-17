@@ -13,6 +13,7 @@ zpaq-std is invoked as `zpaq-std <command> <archive> [files...] [flags...]`.
 | `v` | **Verify** — compare the stored hashes against the files on disk |
 | `backup` / `w` | Managed multi-part backup, and its restore |
 | `-repack F [X]` | Extract into a new archive `F`, optionally re-keyed with password `X` |
+| `version` | How this zpaq-std was built, what is inside, where it runs, and the SHA-256 of the executable (since 2.12.0; also `-v` or `--version` as the first argument). Paste it when reporting a problem |
 
 ```bash
 zpaq-std a backup.zpaq /data          # snapshot /data
@@ -52,6 +53,11 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 | `-key <pass>` / `FRANZKEY` env | Encrypt the archive (AES); the env var keeps the password off the command line |
 | `-franzen <pass>` / `FRANZFRANZEN` env | Encrypt the archive with Franzen (ChaCha20-Poly1305), as `archive.zpaq.franzen` (since 2.8.0, with zpaqfranz 65.18's built-in franzsodium; the same files as zpaqfranz). The `franzen` command encrypts and decrypts single files. From 2.2.0 to 2.7.2 these stopped with an error |
 | `-lean` `-fast` `-normal` `-good` `-better` `-ultra` `-max` | The levels by name (since 2.8.0): `-m80` with two threads, `-m80`, `-m8` (the default), `-m9`, `-m7`, `-m6`, `-m5`. One only, and not with `-m` |
+| `-mindate X` / `-maxdate Y` / `-minsize N` / `-maxsize N` | Only the files inside those dates and sizes. Since 2.12.0 in `x` too (`x` ignored them and extracted everything); the dates are also `-datefrom` / `-dateto`: `x a.zpaq -to out -mindate 2025 -maxdate 2025`, `x a.zpaq -to out -maxsize 10m` |
+| `-listfrom thefile` | `x`: the names to extract come from a file (UTF-8, one per line), not from the command line; `name<TAB>destination` gives each name its own `-to` (since 2.12.0) |
+| `-ifexist X` | `a`: abort (exit code 2) if the file or folder X is not there, such as a backup disk that is not plugged in (a file since 2.12.0) |
+| `-pause` / `-timer X` | Wait for a key at the end, at most X seconds (default 10; `-timer` since 2.12.0) |
+| `-wim` / `-wimcheck` | Windows, NTFS, with `-image` or `ac`: the blocks of the drive image that did not change since the run before are not read (since 2.12.0, from zpaqfranz 65.21). `-wimcheck` reads them anyway and compares. Start a new archive for it |
 | `-lfast` / `-nolfast` | Store (the default) or not the history for a fast `l`. Until 2.7.2 this was `-fast` / `-nofast`; `-fast` is now a level, `-nofast` still works |
 
 ## Renaming with `-to`
@@ -461,9 +467,18 @@ zpaq-std x "data.zpaq" -to "C:\Program Files\MyApp\" -popgui
   (`/VERYSILENT`) install never hangs. The exit code is unchanged: the
   installer should still check it.
 
-## For GUIs: `pakka` and `-catpaqmode`
+## For GUIs: `pakka`, `-catpaqmode` and `-json`
 
-Two interfaces, inherited from zpaqfranz, are meant for programs rather than people:
+Three interfaces, inherited from zpaqfranz, are meant for programs rather than people:
+
+- **`-json`** (since 2.12.0, zpaqfranz 65.21): stdout is one JSON object per line and
+  nothing else. `{"ev":"start","proto":1,"ver":"65.21o","cmd":"t"}` first (`ver` is
+  zpaqfranz's version), then `msg` (a message with its `code` and `sev`: `E` error,
+  `W` warning, `I` information), `text` (a line with no code), `prog` (progress: `ph`
+  is `dec` reading the archive, `ext` adding, extracting or testing, `prg`, `lst`;
+  `pct`, `done`, `tot`, `eta`), and `{"ev":"end","rc":0,"sec":1.234}` last, with the
+  exit code of the process. The format only grows: skip what you do not know.
+  `pakka -json` writes its list as JSON lines too.
 
 - **`pakka archive.zpaq`** lists an archive in a form that is easy to parse: the
   version list (`| N date`), the number of item lines (`+N`), then 4 lines per item:
