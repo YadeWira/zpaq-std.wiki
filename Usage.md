@@ -220,7 +220,7 @@ codec. The family writes the same blocks as
 `-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2:pja2k+2`.
 
 **PNG: `ppa1` (since 2.9.0, EXPERIMENTAL).** A second plugin,
-[PPA](https://github.com/YadeWira/PPA) 0.6.0 (`codecs/ppa.dll` or `.so`, in the same
+[PPA](https://github.com/YadeWira/PPA) 0.7.0 (`codecs/ppa.dll` or `.so`, in the same
 `extra-codecs` download), takes PNG, APNG and MNG files whose images are 8-bit gray,
 gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file. It rebuilds their
 deflate streams and gives each file back byte for byte. `-sa:ppa` (or `-sa:ppa1`)
