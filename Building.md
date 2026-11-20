@@ -79,7 +79,11 @@ make                                      # macOS on Apple Silicon: needs llvm-o
 ```
 
 The Makefile picks the x86 JIT and SHA intrinsics from the **target** (the compiler's
-`-dumpmachine`), not the host, so a cross build for AArch64 gets the portable code.
+`-dumpmachine`), not the host, so a cross build for AArch64 does not get them: there
+the ZPAQL code is interpreted (`-DNOJIT`). Since 2.14.0 an AArch64 build uses the CPU's
+SHA-1 and SHA-256 (ARMv8, found at run time), and BLAKE3 runs its own SIMD code
+(`compressors/blake3`: BLAKE3 1.8.2's assembly on x86-64, NEON on AArch64; the 32-bit
+builds keep the portable C).
 Every codec's version note is `compressors/<codec>/VERSION.txt`: a file called
 `VERSION` in an include directory is what C++'s `<version>` finds on macOS, whose file
 system ignores case.
