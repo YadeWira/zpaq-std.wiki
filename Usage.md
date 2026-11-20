@@ -52,11 +52,14 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 | `-space` | Do not check free space / writeability |
 | `-key <pass>` / `FRANZKEY` env | Encrypt the archive (AES); the env var keeps the password off the command line |
 | `-franzen <pass>` / `FRANZFRANZEN` env | Encrypt the archive with Franzen (ChaCha20-Poly1305), as `archive.zpaq.franzen` (since 2.8.0, with zpaqfranz 65.18's built-in franzsodium; the same files as zpaqfranz). The `franzen` command encrypts and decrypts single files. From 2.2.0 to 2.7.2 these stopped with an error |
-| `-lean` `-fast` `-normal` `-good` `-better` `-ultra` `-max` | The levels by name (since 2.8.0): `-m80` with two threads, `-m80`, `-m8` (the default), `-m9`, `-m7`, `-m6`, `-m5`. One only, and not with `-m` |
+| `-lean` `-fast` `-normal` `-good` `-better` `-ultra` `-max` | The levels by name (since 2.8.0): `-m80` with two threads, `-m80`, `-m8l` (the default since 2.15.0; `-m8` before), `-m9`, `-m7`, `-m6`, `-m5`; and `-xl` (since 2.15.0): `-m86l`, for virtual machines, disk images and big files. One only, and not with `-m` |
 | `-mindate X` / `-maxdate Y` / `-minsize N` / `-maxsize N` | Only the files inside those dates and sizes. Since 2.12.0 in `x` too (`x` ignored them and extracted everything); the dates are also `-datefrom` / `-dateto`: `x a.zpaq -to out -mindate 2025 -maxdate 2025`, `x a.zpaq -to out -maxsize 10m` |
 | `-listfrom thefile` | `x`: the names to extract come from a file (UTF-8, one per line), not from the command line; `name<TAB>destination` gives each name its own `-to` (since 2.12.0) |
 | `-ifexist X` | `a`: abort (exit code 2) if the file or folder X is not there, such as a backup disk that is not plugged in (a file since 2.12.0) |
 | `-pause` / `-timer X` | Wait for a key at the end, at most X seconds (default 10; `-timer` since 2.12.0) |
+| `-m8l`, `-m86l`, `-m7l`... | The letter `l` in a zstd method (since 2.15.0, zpaqfranz 65.22): zstd's long distance matching, the repetitions far apart in a block. `-m8l` is the default. Any zpaq extracts it |
+| `-compress X` / `-compressgroup X` | A method for each kind of file (since 2.15.0): `-compress "text:5;media:0;packed:0;*:8"`. The keys are groups (`text exe raw db office disk packed media`), extensions, `none` (no extension) and `*` (the rest); by size too: `text:5/20MB:7/1GB:8`. A table at the end says what each group did. `-compressgroup name:ext,ext` makes a group. With `-sa`, a file a codec takes is the codec's, and the method of its group compresses what the codec leaves |
+| `-nojit` | Run the ZPAQL code on the interpreter, not on the JIT (x86, and ARM64 since 2.15.0). It did nothing before 2.15.0 |
 | `-wim` / `-wimcheck` | Windows, NTFS, with `-image` or `ac`: the blocks of the drive image that did not change since the run before are not read (since 2.12.0, from zpaqfranz 65.21). `-wimcheck` reads them anyway and compares. Start a new archive for it |
 | `-lfast` / `-nolfast` | Store (the default) or not the history for a fast `l`. Until 2.7.2 this was `-fast` / `-nofast`; `-fast` is now a level, `-nofast` still works |
 
@@ -263,7 +266,7 @@ codecs have one level, 2, which is the default: `-sa:pja+1` is refused.
 others by `-m` or `-ma`, as without `-sa`:
 
 ```
-# photos with PJA, everything else with the default method (-m8)
+# photos with PJA, everything else with the default method (-m8l)
 zpaq-std a backup.zpaq c:\photos -sa
 
 # everything else with -m5, or with zstd level 19

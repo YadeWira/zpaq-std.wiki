@@ -65,7 +65,7 @@ Handy targets:
 | `make debug` | `-g -O0 -Wall -Wextra`, no optimization |
 | `make static` | Statically-linked native binary |
 | `make m32` | 32-bit Linux (i386/i686) via g++-multilib |
-| `make nointel` | Drop the Intel JIT (`-DNOJIT`) |
+| `make nointel` | Drop the JIT (`-DNOJIT`) |
 | `make install` | Build + install |
 | `make clean` | Remove every object file and the binary |
 | `make help` | Full target list |
@@ -79,8 +79,14 @@ make                                      # macOS on Apple Silicon: needs llvm-o
 ```
 
 The Makefile picks the x86 JIT and SHA intrinsics from the **target** (the compiler's
-`-dumpmachine`), not the host, so a cross build for AArch64 does not get them: there
-the ZPAQL code is interpreted (`-DNOJIT`). Since 2.14.0 an AArch64 build uses the CPU's
+`-dumpmachine`), not the host, so a cross build for AArch64 does not get them. Since
+2.15.0 AArch64 has a JIT of its own, on Linux and macOS (`jit/zs_jit_a64.inc`: the model
+of `-m3`..`-m5` and every ZPAQL program turned into ARM64 code, with the results of the
+interpreter; `-m5` is about twice as fast); any other target that is not x86 interprets
+the ZPAQL code (`-DNOJIT`, which also leaves the JIT out where there is one; `-nojit`
+turns it off at run time). A build with `-DZS_JITTEST` has the test of the ARM64 JIT:
+`ZS_JITTEST=seed,count ./zpaq-std` runs programs made at random on the interpreter and
+on the JIT and compares (the CI runs it on its ARM machines). Since 2.14.0 an AArch64 build uses the CPU's
 SHA-1 and SHA-256 (ARMv8, found at run time), and BLAKE3 runs its own SIMD code
 (`compressors/blake3`: BLAKE3 1.8.2's assembly on x86-64, NEON on AArch64; the 32-bit
 builds keep the portable C).
