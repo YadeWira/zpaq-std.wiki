@@ -45,7 +45,7 @@ compressors/
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 ├── sylz/         3 .pas + 1 .c  (syc v1.0.0; Free Pascal, plugin only)
-├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.13, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
+├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.14, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
 ├── ppa/         PPA 0.7.0 (-sa: PNG, APNG, MNG; Free Pascal and C, plugin only; brings its own copies of PJA, of libdeflate's compressor and of zopfli's deflate in vendor/)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
