@@ -162,7 +162,7 @@ Each release has, per platform:
 |---|---|
 | `zpaq-std-<version>-<platform>` | the full program, every C/C++ codec inside |
 | `...-extra-codecs.zip` | `codecs/` with the plugin-only codecs (sylz and pja), to put next to the full program |
-| `...-plugins.zip` | a small program (about 5 MB instead of 10) and every codec as a plugin, sylz and pja included |
+| `...-plugins.zip` | a small program (about 5 MB instead of 10) and the codecs as plugins, sylz and pja included. zstd is not one of them: the default method (`-m8l`) is zstd, so since 2.16.0 the program has it built in (one library, `compressors/zstd`, for `-m8` and `-ma:zstd`). LZ4 and LZAV are plugins since 2.16.0 (`codecs/lz4`, `codecs/lzav`) |
 
 With a codec's plugin, the archives are the full build's, byte for byte, and the
 speed is within a few percent of it. `-m0`..`-m9` (and `-ma:lz4`, `-ma:lzav`) need no
