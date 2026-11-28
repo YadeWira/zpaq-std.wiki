@@ -29,6 +29,8 @@ was actually added.
 - **[[Portable codecs|Portable-codecs]]** — the ZPAQL decoders that let all 28
   `-ma` switches open in any zpaq: how each works, its size, speed and tests.
 - **[[Adding a compressor|Adding-a-compressor]]** — what a codec needs to go in, and how to try it inside zpaq-std without rebuilding it (`-mat`, `-mae`; for codecs of specific formats, `-sat`, `-sae`).
+- **[[The library (libzpaqstd)|Library]]** — the compressor inside your own program: a stream in, a
+  stream out, zpaq's levels and the `-ma` codecs in C/C++ (experimental, 2.19.0).
 - **[[Building]]** — Linux and Windows (x64/x86) builds, Makefile targets, the
   optional `mount` switch, and the release procedure.
 - **[[Verification]]** — the test harness in `test/testlab/`: what each tool and
