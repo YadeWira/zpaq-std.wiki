@@ -75,7 +75,7 @@ one after another.
 
 ## Building
 
-The releases carry the four libraries (`zpaq-std-vX.Y.Z-<platform>-lib.zip`, Linux and Windows, x64 and x86). From the source:
+The releases carry the four libraries (`zpaq-std-vX.Y.Z-<platform>-lib.zip`, Linux and Windows, x64 and x86), and since 2.20.0 the same four without bzip3 (`-lib-nobzip3.zip`): bzip3 is the one codec under the LGPL, so without it every codec inside is under a permissive license, for a program that links the library into itself. There `-ma:bzip3` is refused (1), a bzip3 block is still read by its ZPAQL, and `zpaqstd_version()` ends with "without bzip3". From the source (`LIBWITHOUT=bzip3` for the variant):
 
 ```sh
 bash lib/build_lib.sh linux64    # lib/out/linux64/libzpaqstd.so
