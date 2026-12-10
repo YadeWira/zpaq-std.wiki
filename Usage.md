@@ -398,6 +398,28 @@ Writing is 1.3 to 1.6 times faster and extracting 1.2 to 1.6 times; zpaq 7.15, w
 runs the blocks' ZPAQL, extracts 1.5 to 1.6 times faster (the 151 photos: 191 s to
 121 s).
 
+### `-jpg` (Komla) or `-sa`?
+
+Since 2.22.0 zpaq-std also has zpaqfranz 66.2's `-jpg` (experimental there): each
+JPEG is stored as `x.jpg.komla`, made by Komla strong, after it was decoded back and
+found identical; `x -jpg` gives the JPEG back.
+
+```
+zpaq-std a photos.zpaq /photos -jpg           # JPEGs with Komla
+zpaq-std x photos.zpaq -to out -jpg           # back to x.jpg
+zpaq-std x photos.zpaq -to out                # without -jpg: the x.jpg.komla files
+```
+
+| | 151 photos (78.4 MB) | 86 varied JPEGs (88.0 MB) | extract (photos, all threads) |
+|---|---|---|---|
+| nothing | 76.7 MB | 82.0 MB | |
+| `-sa` (PJA) | 57.1 MB | 61.8 MB | 4.9 s |
+| `-jpg` (Komla) | 56.1 MB | 62.1 MB | 11.4 s |
+
+About as small; but any zpaq gives back the JPEG of a `-sa` block (its ZPAQL decoder),
+while a `.komla` is a JPEG again only with `x -jpg` of zpaq-std 2.22.0+ or zpaqfranz
+66.2+. **For JPEG, use `-sa`.** If both are given, `-jpg` takes the JPEGs.
+
 ## What a command used: `-franztime`
 
 `-franztime` (since 1.8.0), on any command, prints to stderr at the end what
