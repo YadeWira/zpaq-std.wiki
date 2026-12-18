@@ -13,7 +13,7 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m9` (native; `-m7` … `-m9` are zstd blocks with their ZPAQL decoder) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lz6hc, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd, sylz, zxc | **extracts correctly** | **extracts correctly** |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lz6hc, lz6hc2, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd, sylz, zxc | **extracts correctly** | **extracts correctly** |
 | old-format `-ma` blocks (no ZPAQL decoder: every codec up to pre23, bsc/lzh/ppmd until pre40–pre42) | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The old-format blocks carry a **post-processing type that no zpaq knows**, so other
@@ -47,6 +47,7 @@ switch stays the same; the name is what the block holds.
 | `-ma:lz5` / `lz5hc` / `lz5f` | **ZPAQLZ5** | LZ5 v1.5 block, zpaq-std | 433 B | 62–103 / 11 MB/s | 4 MB |
 | `-ma:lz6hc` (`-ma:lz6` up to 2.9.0) | **ZPAQLZ6** | lz6's portable profile (LZ5 v1.5 blocks), its own program since 65.4m-pre43 (up to pre42: ZPAQLZ5) | 427 B | same | 4 MB |
 | `-ma:lz6` (since 2.10.0) | **ZPAQLZ6SEQ** | lz6's seq blocks (format 2), in chunks of up to 16 MiB; zpaq-std | 6,810 B | about 60 / 7 MB/s | 64 MiB |
+| `-ma:lz6hc2` (since 2.23.0) | **ZPAQLZ6HC2** | lz6's hc v2 blocks, in chunks of up to 16 MiB; zpaq-std | 1,525 B | about 75 MB/s with JIT (zpaq 7.15, 240 MB) | 64 MiB |
 | `-ma:lzma` | **ZPAQLZMA** | LZMA1, **kaitz** (zpaqf) | 1,998 B | 13–36 / 0.8–2.3 MB/s | 2 × dictionary |
 | `-ma:lz` | **ZPAQLZIP** | the same ZPAQLZMA program (lzip's LZMA1, re-wrapped) | 1,998 B | same | 2 × dictionary |
 | `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
@@ -127,6 +128,16 @@ per thread, not 16.
 > whole. Checked on 2,578 cases (lz6's 80 test vectors, real blocks at levels 1 to 13, 898 damaged
 > streams, archives extracted by zpaq 7.15). Silesia (212 MB, 16 threads): `-ma:lz6:5` 27.3% in
 > 10 s, `-ma:lz6:9` 25.7% in 60 s; `-ma:zstd:19` 25.3% in 82 s.
+>
+> **hc v2 (`-ma:lz6hc2`, ZPAQLZ6HC2, since 2.23.0).** lz6's third block format (lz6 2.2.0,
+> `lz6_HC2_format.md`, frozen): a byte-aligned LZ with two repeat offsets and 1-, 2- and 3-byte
+> offsets in three streams, made for decoding speed, without entropy coding. Levels 1 to 15 (9 by
+> default) are lz6's `LZ6_compress_hc2`. zpaq-std writes chunks of up to 16 MiB in the same
+> container as the seq engine, and its decoder is written the same way (`compressors/zpaqlz6hc2/`,
+> 1,525 bytes of ZPAQL). Checked on lz6's 110 hc v2 vectors in zpaqd, every level extracted by zpaq
+> 7.15, and 300 damaged archives. 240 MB (silesia.tar and 27 MB of other data), one thread:
+> `-ma:lz6hc2:9` 74.8 MB, compressed in 8.5 s, extracted in 0.68 s; `-ma:lz6hc:9` 76.2 MB, 11.1 s,
+> 0.77 s; `-ma:lz6:7` 58.9 MB, 31.1 s, 0.87 s.
 >
 > **lz6 is stable since 1.9.0** (lz6 1.7.1; lz6 has had stable releases since 1.7.0).
 > The *block format* `-ma:lz6` writes is the one lz6 froze as its portable profile:

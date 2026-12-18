@@ -19,7 +19,7 @@ compressors/
 ├── zstd/         1 src +  2 h   (amalgamated)
 ├── fl2/         13 src + 22 h   (fast-lzma2)
 ├── lz5/          2 src +  4 h
-├── lz6/          5 src +  7 h   (lz6 2.1.0: lz6.c, lz6hc.c BSD-2; entropy/, its seq engine, MIT; see VERSION.txt)
+├── lz6/         11 src + 14 h   (lz6 2.3.0: lz6.c, lz6hc.c BSD-2; entropy/ seq, hc2/ hc v2, MIT; VERSION.txt)
 ├── lzmasdk/      7 src + 14 h   (LZMA SDK 26.05, public domain)
 ├── zpaqlzma/     ZPAQL decoders: kaitz's LZMA1 and ZPAQFLZMA2 (public domain)
 ├── zpaqdeflate/  ZPAQDEFLATE, and gen.py that generates it
