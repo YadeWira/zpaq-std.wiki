@@ -223,17 +223,20 @@ the older codecs are still read.
 codec. The family writes the same blocks as
 `-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2:pja2k+2`.
 
-**PNG: `ppa1` (since 2.9.0, EXPERIMENTAL).** A second plugin,
-[PPA](https://github.com/YadeWira/PPA) 0.7.0 (`codecs/ppa.dll` or `.so`, in the same
-`extra-codecs` download), takes PNG, APNG and MNG files whose images are 8-bit gray,
-gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file. It rebuilds their
-deflate streams and gives each file back byte for byte. `-sa:ppa` (or `-sa:ppa1`)
-uses it, and warns that it is experimental (00737). A group of its files holds at
-most 7 MiB of image: a zpaq without the plugin runs its ZPAQL decoder, which takes
-time by the pixels.
+**PNG and JNG: `ppa1` (since 2.9.0) and `ppa2` (since 2.24.0); stable since 2.24.0.**
+A second plugin, [PPA](https://github.com/YadeWira/PPA) 0.9.0 (`codecs/ppa.dll` or
+`.so`, in the same `extra-codecs` download). `ppa1` takes PNG, APNG and MNG files whose
+images are 8-bit gray, gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a
+file: it rebuilds their deflate streams and gives each file back byte for byte.
+`ppa2` takes JNG (PNG outside, JPEG inside) and MNG files holding a JNG: the JPEG
+with PJA's model, the rest with `ppa1`'s, in one ZPAQL decoder of about 51 KB, so a
+JNG of a few KB does not gain and goes as `-m` says. `-sa:ppa` uses both. A group
+of their files holds at most 7 MiB of image: a zpaq without the plugin runs the
+ZPAQL decoder, which takes time by the pixels. Up to 2.23.0 PPA was experimental
+(warning 00737).
 
 **`-sa` alone** means, since 2.9.0, every codec whose plugin is in `codecs/`: PJA's
-six, then `ppa1`. A plugin that is not there is named and its codecs are left out
+six, then `ppa1` and `ppa2`. A plugin that is not there is named and its codecs are left out
 (00788); with no plugin at all `-sa` stops (00730). A codec you write by name needs
 its plugin, as before. `-sa:pja` is what `-sa` was up to 2.8.0.
 
@@ -249,9 +252,10 @@ archive in silence.
 
 | You write | Codecs tried on each file, in order |
 |---|---|
-| `-sa` | every codec whose plugin is there: PJA's family, then `ppa1` (2.9.0; up to 2.8.0, PJA's family) |
+| `-sa` | every codec whose plugin is there: PJA's family, then `ppa1` and `ppa2` (2.9.0, `ppa2` 2.24.0; up to 2.8.0, PJA's family) |
 | `-sa:pja` | PJA's family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8`, `pja2k` |
-| `-sa:ppa` (or `-sa:ppa1`) | only `ppa1` (PNG, APNG, MNG; experimental) |
+| `-sa:ppa` | PPA's family: `ppa1` (PNG, APNG, MNG), then `ppa2` (JNG, MNG with JNG) |
+| `-sa:ppa1`, `-sa:ppa2` | only that codec |
 | `-sa:pja+rcmd`, or `-sa -rcmd` | the same codecs; the files of their formats that they do not take go with the method the codec recommends (see below) |
 | `-sa:pja78` (or `-sa:pja7`) | only `pja78` (ordinary JPEG) |
 | `-sa:pjax78` (or `-sa:pjax7`, `-sa:pjax`) | only `pjax78` (MPO, Ultra HDR, 12-bit JPEG...) |
