@@ -19,7 +19,7 @@ compressors/
 ├── zstd/         1 src +  2 h   (amalgamated)
 ├── fl2/         13 src + 22 h   (fast-lzma2)
 ├── lz5/          2 src +  4 h
-├── lz6/         11 src + 14 h   (lz6 2.3.0: lz6.c, lz6hc.c BSD-2; entropy/ seq, hc2/ hc v2, MIT; VERSION.txt)
+├── lz6/         11 src + 14 h   (lz6 2.5.0: lz6.c, lz6hc.c BSD-2; entropy/ seq, hc2/ hc v2, MIT; VERSION.txt)
 ├── lzmasdk/      7 src + 14 h   (LZMA SDK 26.05, public domain)
 ├── zpaqlzma/     ZPAQL decoders: kaitz's LZMA1 and ZPAQFLZMA2 (public domain)
 ├── zpaqdeflate/  ZPAQDEFLATE, and gen.py that generates it
@@ -45,8 +45,9 @@ compressors/
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 ├── sylz/         3 .pas + 1 .c  (syc v1.0.0; Free Pascal, plugin only)
-├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.14, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
-├── ppa/         PPA 0.9.0 (-sa: PNG, APNG, MNG, JNG; Free Pascal and C, plugin only; brings its own copies of PJA, of libdeflate's compressor and of zlib-ng's and zopfli's deflate in vendor/)
+├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.19, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
+├── ppa/         PPA 0.9.2 (-sa: PNG, APNG, MNG, JNG; Free Pascal and C, plugin only; brings its own copies of PJA, of libdeflate's compressor and of zlib-ng's and zopfli's deflate in vendor/)
+├── poa/         POA 0.4.0 (-sa, experimental: Ogg with Vorbis audio; Free Pascal and C, plugin only; brings its own copies of PJA and PPA in vendor/, BSD licences of libopus, libvorbis, libtheora and libspeex parts in doc/)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 
@@ -97,7 +98,7 @@ system ignores case.
 All six platforms are built and tested on every push by CI
 (`.github/workflows/ci.yml`): every built-in method compresses, extracts and tests,
 and the archives are compared byte for byte. AArch64 and macOS write the very bytes
-of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz6hc:0`,
+of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz6hc1:0`,
 `-ma:lz4f`, `-ma:lz5f`: other valid streams). Windows archives also store each file's
 creation date, so Windows x86 is compared with Windows x64. Since 1.9.1 every
 platform has a release binary (the macOS one is CI's, built with

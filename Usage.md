@@ -98,7 +98,7 @@ original by more than 16 bytes, the block is stored natively instead.
 
 The codecs: `lz4` / `lz4hc` / `lz4f`, `zstd`, `flzma2`, `lz5` / `lz5hc` / `lz5f`,
 `lzma`, `lizard`, `bzip2`, `bzip3`, `brotli`, `snappy`, `deflate`, `lz`, `lzav`,
-`hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, `kanzi`, `uflzma2`, `zxc`, `lz6`, `lz6hc`, `lz6hc2`, `sylz`, `sylzec`, and the experimental `bz2` (sylz and sylzec only as a plugin, `codecs/sylz.dll` or `.so`; its levels are 0 to 10, 0 the fastest).
+`hs`, `lzfse`, `bsc`, `lzh`, `ppmd`, `kanzi`, `uflzma2`, `zxc`, `lz6`, `lz6hc`, `lz6hc1`, `sylz`, `sylzec`, and the experimental `bz2` (sylz and sylzec only as a plugin, `codecs/sylz.dll` or `.so`; its levels are 0 to 10, 0 the fastest).
 
 Codecs that are not part of zpaq-std can be used from a plugin in `codecs/` without rebuilding: `-mae:<file>:<codec>[:<level>]` for finished external codecs (it requires the codec's ZPAQL decoder and warns that the codec is not official) and `-mat:...` to test one while writing it (it shows every block's sizes and times and checks both decoders). See [[Adding a compressor|Adding-a-compressor]].
 
@@ -164,8 +164,8 @@ Every `-ma` block carries its decoder in ZPAQL, named here; the details of each 
 | `kanzi` | ZPAQKANZI1B, 3B, 5C, 7B, 8B | kanzi's own levels: 1 = LZX, 2 = DNA + LZ + Huffman, 3 = TEXT + UTF + PACK + MM + LZX with Huffman, 4 = TEXT + UTF + EXE + PACK + MM + ROLZ, 5 = TEXT + UTF + BWT + RANK + ZRLT with ANS, 6 = the same with SRT and FPAQ, 7 = LZP + TEXT + UTF + BWT + LZP with CM, 8 = EXE + RLT + TEXT + UTF + DNA with TPAQ, 9 = the same with TPAQX. 8 and 9 are slow and need a lot of memory in other zpaqs |
 | `zxc` | ZPAQZXC | format 9, a fast LZ built for decompression speed; 6 and 7 add Huffman |
 | `lz6` | ZPAQLZ6SEQ | since 2.10.0, lz6's seq engine (LZ + tANS and Huffman): levels 1 to 13, 7 by default; other zpaqs need 64 MiB a block to extract |
-| `lz6hc` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format): 0 fast (the default), 1 to 15 HC. It was `-ma:lz6` up to 2.9.0 |
-| `lz6hc2` | ZPAQLZ6HC2 | lz6's hc v2 format (since 2.23.0): a byte-aligned LZ made for decoding speed, 1 to 15 (9 by default) |
+| `lz6hc` | ZPAQLZ6HC2 | lz6's hc v2 format (since 2.23.0, named `lz6hc2` up to 2.24.0, still accepted): a byte-aligned LZ made for decoding speed, 1 to 15 (9 by default) |
+| `lz6hc1` | ZPAQLZ6 | lz6's frozen "portable profile" (the LZ5 1.5 format): 0 fast (the default), 1 to 15 HC. It was `-ma:lz6` up to 2.9.0 and `-ma:lz6hc` up to 2.24.0 |
 | `bz2` (experimental) | ZPAQBZ2 | bz2-ng (commit 517948e, no release yet): libbz2 1.0.8's format with a new encoder and decoder, about 2x faster than `bzip2` inside zpaq-std, same compression |
 | `sylz` (stable since 2.13.0) | ZPAQSYLZ4 | syc's sylz, in Free Pascal, so a plugin only (`codecs/sylz.dll` or `.so`); level 0 is the fastest. Since 2.11.0 it writes sylz format v4 (syc v0.8.0, frozen); what older versions wrote (v2, ZPAQSYLZ) is read as before |
 | `sylzec` (stable since 2.13.0) | ZPAQSYLZ5 | sylz with Huffman-coded literals, in the same plugin file. Since 2.11.0 it writes format v5; what older versions wrote (v3, ZPAQSYLZ3) is read as before |
@@ -223,22 +223,31 @@ the older codecs are still read.
 codec. The family writes the same blocks as
 `-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2:pja2k+2`.
 
-**PNG and JNG: `ppa1` (since 2.9.0) and `ppa2` (since 2.24.0); stable since 2.24.0.**
-A second plugin, [PPA](https://github.com/YadeWira/PPA) 0.9.0 (`codecs/ppa.dll` or
+**PNG and JNG: `ppa3` (since 2.25.0), `ppa1` (since 2.9.0) and `ppa2` (since 2.24.0); stable since 2.24.0.**
+A second plugin, [PPA](https://github.com/YadeWira/PPA) 0.9.2 (`codecs/ppa.dll` or
 `.so`, in the same `extra-codecs` download). `ppa1` takes PNG, APNG and MNG files whose
 images are 8-bit gray, gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a
 file: it rebuilds their deflate streams and gives each file back byte for byte.
 `ppa2` takes JNG (PNG outside, JPEG inside) and MNG files holding a JNG: the JPEG
 with PJA's model, the rest with `ppa1`'s, in one ZPAQL decoder of about 51 KB, so a
-JNG of a few KB does not gain and goes as `-m` says. `-sa:ppa` uses both. A group
+JNG of a few KB does not gain and goes as `-m` says. `ppa3` (since 2.25.0) takes the
+same files as `ppa1`, each image with PPA's static or fast model, whichever is smaller,
+up to 6 MiB of image a file (bigger ones go to `ppa1`). `-sa:ppa` uses the three. A group
 of their files holds at most 7 MiB of image: a zpaq without the plugin runs the
 ZPAQL decoder, which takes time by the pixels. Up to 2.23.0 PPA was experimental
 (warning 00737).
 
 **`-sa` alone** means, since 2.9.0, every codec whose plugin is in `codecs/`: PJA's
-six, then `ppa1` and `ppa2`. A plugin that is not there is named and its codecs are left out
+six, then `ppa3`, `ppa1` and `ppa2`, then `poa1` (experimental). A plugin that is not there is named and its codecs are left out
 (00788); with no plugin at all `-sa` stops (00730). A codec you write by name needs
 its plugin, as before. `-sa:pja` is what `-sa` was up to 2.8.0.
+
+**Ogg Vorbis: `poa1` (since 2.25.0, experimental).** A third plugin,
+[POA](https://github.com/YadeWira/POA) 0.4.0 (`codecs/poa.dll` or `.so`, in the
+`extra-codecs` download), takes Ogg files with Vorbis audio; other Ogg (Opus, FLAC,
+Speex, Theora) is left to `-m`. Its ZPAQL decoder (33,114 bytes) is slow without the
+plugin, about 66 KB/s in zpaq 7.15, so a group of its files is kept to 4 MiB. While it is
+experimental, `-sa` warns (00737) and its stream may change.
 
 ### Using it: commands and examples
 
@@ -252,10 +261,11 @@ archive in silence.
 
 | You write | Codecs tried on each file, in order |
 |---|---|
-| `-sa` | every codec whose plugin is there: PJA's family, then `ppa1` and `ppa2` (2.9.0, `ppa2` 2.24.0; up to 2.8.0, PJA's family) |
+| `-sa` | every codec whose plugin is there: PJA's family, then `ppa3`, `ppa1` and `ppa2`, then `poa1` (2.9.0, `ppa2` 2.24.0, `ppa3` and `poa1` 2.25.0; up to 2.8.0, PJA's family) |
 | `-sa:pja` | PJA's family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8`, `pja2k` |
-| `-sa:ppa` | PPA's family: `ppa1` (PNG, APNG, MNG), then `ppa2` (JNG, MNG with JNG) |
-| `-sa:ppa1`, `-sa:ppa2` | only that codec |
+| `-sa:ppa` | PPA's family: `ppa3`, then `ppa1` (PNG, APNG, MNG), then `ppa2` (JNG, MNG with JNG) |
+| `-sa:ppa3`, `-sa:ppa1`, `-sa:ppa2` | only that codec |
+| `-sa:poa`, `-sa:poa1` | POA's codec (experimental, 2.25.0): Ogg with Vorbis audio |
 | `-sa:pja+rcmd`, or `-sa -rcmd` | the same codecs; the files of their formats that they do not take go with the method the codec recommends (see below) |
 | `-sa:pja78` (or `-sa:pja7`) | only `pja78` (ordinary JPEG) |
 | `-sa:pjax78` (or `-sa:pjax7`, `-sa:pjax`) | only `pjax78` (MPO, Ultra HDR, 12-bit JPEG...) |

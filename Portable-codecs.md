@@ -13,7 +13,7 @@ Measured against the two reference implementations:
 | method | zpaq 7.15 | zpaqfranz |
 |---|---|---|
 | `-m0` … `-m9` (native; `-m7` … `-m9` are zstd blocks with their ZPAQL decoder) | extracts correctly | extracts correctly |
-| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lz6hc, lz6hc2, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd, sylz, zxc | **extracts correctly** | **extracts correctly** |
+| `-ma` with lz4, lz4hc, lz4f, lzav, lz5, lz5hc, lz5f, lz6, lz6hc, lz6hc1, lzma, flzma2, uflzma2, kanzi, lz, snappy, deflate, hs, lizard, bzip2, bz2, bzip3, zstd, lzfse, brotli, lzh, bsc, ppmd, sylz, zxc | **extracts correctly** | **extracts correctly** |
 | old-format `-ma` blocks (no ZPAQL decoder: every codec up to pre23, bsc/lzh/ppmd until pre40–pre42) | skips those blocks, non-zero exit | skips those blocks, non-zero exit |
 
 The old-format blocks carry a **post-processing type that no zpaq knows**, so other
@@ -45,9 +45,9 @@ switch stays the same; the name is what the block holds.
 | switch | name | decoder in the block | bytecode | in other tools (JIT / no JIT) | memory per thread |
 |---|---|---|---|---|---|
 | `-ma:lz5` / `lz5hc` / `lz5f` | **ZPAQLZ5** | LZ5 v1.5 block, zpaq-std | 433 B | 62–103 / 11 MB/s | 4 MB |
-| `-ma:lz6hc` (`-ma:lz6` up to 2.9.0) | **ZPAQLZ6** | lz6's portable profile (LZ5 v1.5 blocks), its own program since 65.4m-pre43 (up to pre42: ZPAQLZ5) | 427 B | same | 4 MB |
+| `-ma:lz6hc1` (`-ma:lz6` up to 2.9.0, `-ma:lz6hc` up to 2.24.0) | **ZPAQLZ6** | lz6's portable profile (LZ5 v1.5 blocks), its own program since 65.4m-pre43 (up to pre42: ZPAQLZ5) | 427 B | same | 4 MB |
 | `-ma:lz6` (since 2.10.0) | **ZPAQLZ6SEQ** | lz6's seq blocks (format 2), in chunks of up to 16 MiB; zpaq-std | 6,810 B | about 60 / 7 MB/s | 64 MiB |
-| `-ma:lz6hc2` (since 2.23.0) | **ZPAQLZ6HC2** | lz6's hc v2 blocks, in chunks of up to 16 MiB; zpaq-std | 1,525 B | about 75 MB/s with JIT (zpaq 7.15, 240 MB) | 64 MiB |
+| `-ma:lz6hc` (since 2.23.0; `-ma:lz6hc2` up to 2.24.0) | **ZPAQLZ6HC2** | lz6's hc v2 blocks, in chunks of up to 16 MiB; zpaq-std | 1,525 B | about 75 MB/s with JIT (zpaq 7.15, 240 MB) | 64 MiB |
 | `-ma:lzma` | **ZPAQLZMA** | LZMA1, **kaitz** (zpaqf) | 1,998 B | 13–36 / 0.8–2.3 MB/s | 2 × dictionary |
 | `-ma:lz` | **ZPAQLZIP** | the same ZPAQLZMA program (lzip's LZMA1, re-wrapped) | 1,998 B | same | 2 × dictionary |
 | `-ma:flzma2` | **ZPAQFLZMA2** | LZMA2, zpaq-std, derived from kaitz's | 2,155 B | 22–40 / 1.6–2.3 MB/s | block + compressed |
@@ -114,7 +114,7 @@ speed to ZPAQLZ5, and zpaq 7.15, zpaqfranz and pre20 to pre42 (pre24 included)
 extract it identically. `-ma:lz6` caps its window at 4 MB, so a foreign zpaq needs 4 MB
 per thread, not 16.
 
-> **Since 2.10.0 `-ma:lz6` is lz6's seq engine, and the profile described here is `-ma:lz6hc`**
+> **Since 2.10.0 `-ma:lz6` is lz6's seq engine, and the profile described here is `-ma:lz6hc1`** (`-ma:lz6hc` from 2.10.0 to 2.24.0)
 > (the same bytes, decoder and tag: archives written with `-ma:lz6` up to 2.9.0 are read as ever).
 > In this section, `-ma:lz6` is that profile, as it was when each measurement was made.
 >
@@ -129,7 +129,7 @@ per thread, not 16.
 > streams, archives extracted by zpaq 7.15). Silesia (212 MB, 16 threads): `-ma:lz6:5` 27.3% in
 > 10 s, `-ma:lz6:9` 25.7% in 60 s; `-ma:zstd:19` 25.3% in 82 s.
 >
-> **hc v2 (`-ma:lz6hc2`, ZPAQLZ6HC2, since 2.23.0).** lz6's third block format (lz6 2.2.0,
+> **hc v2 (`-ma:lz6hc`, ZPAQLZ6HC2, since 2.23.0; named `-ma:lz6hc2` up to 2.24.0).** lz6's third block format (lz6 2.2.0,
 > `lz6_HC2_format.md`, frozen): a byte-aligned LZ with two repeat offsets and 1-, 2- and 3-byte
 > offsets in three streams, made for decoding speed, without entropy coding. Levels 1 to 15 (9 by
 > default) are lz6's `LZ6_compress_hc2`. zpaq-std writes chunks of up to 16 MiB in the same
@@ -536,11 +536,15 @@ With ZPAQPPMD every `-ma` codec is portable.
 ## The `-sa` codecs: PJA's decoders
 
 Since 2.9.0 there is a second family, stable since 2.24.0: [PPA](https://github.com/YadeWira/PPA)'s
-`ppa1` (PNG, APNG, MNG) and, since 2.24.0, `ppa2` (JNG, and MNG holding a JNG: ppa1's
-model with PJA's JPEG decoder, 51,009 bytes of PCOMP), each with its own ZPAQL decoder,
+`ppa1` (PNG, APNG, MNG), since 2.24.0 `ppa2` (JNG, and MNG holding a JNG: ppa1's
+model with PJA's JPEG decoder, 51,009 bytes of PCOMP) and since 2.25.0 `ppa3` (ppa1's
+files, each image with PPA's static or fast model), each with its own ZPAQL decoder,
 written by PPA's project as PJA's are. Their decoders take time by the pixels of the
 images, so zpaq-std keeps a group of their files to 7 MiB of image (the codec gives the
 cap: see "Adding a compressor").
+
+Since 2.25.0 a third, experimental: [POA](https://github.com/YadeWira/POA)'s `poa1`, Ogg with
+Vorbis audio, 33,114 bytes of ZPAQL (about 66 KB/s in zpaq 7.15, so a group is kept to 4 MiB).
 
 Stable since 2.6.0: PJA 0.9.0 froze its codecs (names, streams and ZPAQL decoders),
 and 0.9.6 added `pja2k`, JPEG 2000, frozen too.
