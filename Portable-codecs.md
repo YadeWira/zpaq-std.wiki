@@ -546,6 +546,9 @@ cap: see "Adding a compressor").
 Since 2.25.0 a third, experimental: [POA](https://github.com/YadeWira/POA)'s `poa1`, Ogg with
 Vorbis audio, 33,114 bytes of ZPAQL (about 66 KB/s in zpaq 7.15, so a group is kept to 4 MiB).
 
+Since 2.26.0 a fourth, experimental: [PMPA](https://github.com/YadeWira/PMPA)'s `pmpa1`, MP1, MP2
+and MP3, with its own ZPAQL decoder.
+
 Stable since 2.6.0: PJA 0.9.0 froze its codecs (names, streams and ZPAQL decoders),
 and 0.9.6 added `pja2k`, JPEG 2000, frozen too.
 

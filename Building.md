@@ -45,9 +45,10 @@ compressors/
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 ├── sylz/         3 .pas + 1 .c  (syc v1.0.0; Free Pascal, plugin only)
-├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.19, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
-├── ppa/         PPA 0.9.2 (-sa: PNG, APNG, MNG, JNG; Free Pascal and C, plugin only; brings its own copies of PJA, of libdeflate's compressor and of zlib-ng's and zopfli's deflate in vendor/)
-├── poa/         POA 0.4.0 (-sa, experimental: Ogg with Vorbis audio; Free Pascal and C, plugin only; brings its own copies of PJA and PPA in vendor/, BSD licences of libopus, libvorbis, libtheora and libspeex parts in doc/)
+├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.21, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
+├── ppa/         PPA 0.9.3 (-sa: PNG, APNG, MNG, JNG; Free Pascal and C, plugin only; brings its own copies of PJA, of libdeflate's compressor and of zlib-ng's and zopfli's deflate in vendor/)
+├── poa/         POA 0.6.0 (-sa, experimental: Ogg with Vorbis audio; Free Pascal and C, plugin only; brings its own copies of PJA and PPA in vendor/, BSD licences of libopus, libvorbis, libtheora and libspeex parts in doc/)
+├── pmpa/        PMPA 0.9.3 (-sa, experimental: MP1, MP2, MP3; Free Pascal and C, plugin only)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
 

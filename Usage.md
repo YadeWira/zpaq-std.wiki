@@ -59,6 +59,7 @@ zpaq-std v backup.zpaq /data          # stored hashes vs the files on disk
 | `-pause` / `-timer X` | Wait for a key at the end, at most X seconds (default 10; `-timer` since 2.12.0) |
 | `-m8l`, `-m86l`, `-m7l`... | The letter `l` in a zstd method (since 2.15.0, zpaqfranz 65.22): zstd's long distance matching, the repetitions far apart in a block. `-m8l` is the default. Any zpaq extracts it |
 | `-compress X` / `-compressgroup X` | A method for each kind of file (since 2.15.0): `-compress "text:5;media:0;packed:0;*:8"`. The keys are groups (`text exe raw db office disk packed media`), extensions, `none` (no extension) and `*` (the rest); by size too: `text:5/20MB:7/1GB:8`. A table at the end says what each group did. `-compressgroup name:ext,ext` makes a group. With `-sa`, a file a codec takes is the codec's, and the method of its group compresses what the codec leaves |
+| `-jit2` | A faster JIT for `-m3`, `-m4` and `-m5` (since 2.26.0, from zpaqfranz 66.7; x86-64 only, elsewhere it warns and the usual JIT runs). The archive is the same, byte for byte |
 | `-nojit` | Run the ZPAQL code on the interpreter, not on the JIT (x86, and ARM64 since 2.15.0). It did nothing before 2.15.0 |
 | `-wim` / `-wimcheck` | Windows, NTFS, with `-image` or `ac`: the blocks of the drive image that did not change since the run before are not read (since 2.12.0, from zpaqfranz 65.21). `-wimcheck` reads them anyway and compares. Start a new archive for it |
 | `-lfast` / `-nolfast` | Store (the default) or not the history for a fast `l`. Until 2.7.2 this was `-fast` / `-nofast`; `-fast` is now a level, `-nofast` still works |
@@ -224,7 +225,7 @@ codec. The family writes the same blocks as
 `-sae:pja:pjax78+2:pja78+2:pjall8+2:pjals8+2:pjalsx8+2:pja2k+2`.
 
 **PNG and JNG: `ppa3` (since 2.25.0), `ppa1` (since 2.9.0) and `ppa2` (since 2.24.0); stable since 2.24.0.**
-A second plugin, [PPA](https://github.com/YadeWira/PPA) 0.9.2 (`codecs/ppa.dll` or
+A second plugin, [PPA](https://github.com/YadeWira/PPA) 0.9.3 (`codecs/ppa.dll` or
 `.so`, in the same `extra-codecs` download). `ppa1` takes PNG, APNG and MNG files whose
 images are 8-bit gray, gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a
 file: it rebuilds their deflate streams and gives each file back byte for byte.
@@ -238,16 +239,22 @@ ZPAQL decoder, which takes time by the pixels. Up to 2.23.0 PPA was experimental
 (warning 00737).
 
 **`-sa` alone** means, since 2.9.0, every codec whose plugin is in `codecs/`: PJA's
-six, then `ppa3`, `ppa1` and `ppa2`, then `poa1` (experimental). A plugin that is not there is named and its codecs are left out
+six, then `ppa3`, `ppa1` and `ppa2`, then `poa1` and `pmpa1` (experimental). A plugin that is not there is named and its codecs are left out
 (00788); with no plugin at all `-sa` stops (00730). A codec you write by name needs
 its plugin, as before. `-sa:pja` is what `-sa` was up to 2.8.0.
 
 **Ogg Vorbis: `poa1` (since 2.25.0, experimental).** A third plugin,
-[POA](https://github.com/YadeWira/POA) 0.4.0 (`codecs/poa.dll` or `.so`, in the
+[POA](https://github.com/YadeWira/POA) 0.6.0 (`codecs/poa.dll` or `.so`, in the
 `extra-codecs` download), takes Ogg files with Vorbis audio; other Ogg (Opus, FLAC,
 Speex, Theora) is left to `-m`. Its ZPAQL decoder (33,114 bytes) is slow without the
 plugin, about 66 KB/s in zpaq 7.15, so a group of its files is kept to 4 MiB. While it is
 experimental, `-sa` warns (00737) and its stream may change.
+
+**MP1, MP2 and MP3: `pmpa1` (since 2.26.0, experimental).** A fourth plugin,
+[PMPA](https://github.com/YadeWira/PMPA) 0.9.3 (`codecs/pmpa.dll` or `.so`, in the
+`extra-codecs` download), takes MPEG audio files of up to about 63 MB; cover pictures
+inside them are not recompressed. On 157 files (68.5 MB): `-m1` 66.3 MB, `-m5` 61.0 MB,
+`pmpa1` 52.7 MB. As with `poa1`, `-sa` warns (00737) and its stream may change.
 
 ### Using it: commands and examples
 
@@ -261,11 +268,12 @@ archive in silence.
 
 | You write | Codecs tried on each file, in order |
 |---|---|
-| `-sa` | every codec whose plugin is there: PJA's family, then `ppa3`, `ppa1` and `ppa2`, then `poa1` (2.9.0, `ppa2` 2.24.0, `ppa3` and `poa1` 2.25.0; up to 2.8.0, PJA's family) |
+| `-sa` | every codec whose plugin is there: PJA's family, then `ppa3`, `ppa1` and `ppa2`, then `poa1` and `pmpa1` (2.9.0, `ppa2` 2.24.0, `ppa3` and `poa1` 2.25.0, `pmpa1` 2.26.0; up to 2.8.0, PJA's family) |
 | `-sa:pja` | PJA's family: `pjax78`, `pja78`, `pjall8`, `pjals8`, `pjalsx8`, `pja2k` |
 | `-sa:ppa` | PPA's family: `ppa3`, then `ppa1` (PNG, APNG, MNG), then `ppa2` (JNG, MNG with JNG) |
 | `-sa:ppa3`, `-sa:ppa1`, `-sa:ppa2` | only that codec |
 | `-sa:poa`, `-sa:poa1` | POA's codec (experimental, 2.25.0): Ogg with Vorbis audio |
+| `-sa:pmpa`, `-sa:pmpa1` | PMPA's codec (experimental, 2.26.0): MP1, MP2, MP3 |
 | `-sa:pja+rcmd`, or `-sa -rcmd` | the same codecs; the files of their formats that they do not take go with the method the codec recommends (see below) |
 | `-sa:pja78` (or `-sa:pja7`) | only `pja78` (ordinary JPEG) |
 | `-sa:pjax78` (or `-sa:pjax7`, `-sa:pjax`) | only `pjax78` (MPO, Ultra HDR, 12-bit JPEG...) |
@@ -415,25 +423,31 @@ runs the blocks' ZPAQL, extracts 1.5 to 1.6 times faster (the 151 photos: 191 s 
 
 ### `-jpg` (Komla) or `-sa`?
 
-Since 2.22.0 zpaq-std also has zpaqfranz 66.2's `-jpg` (experimental there): each
-JPEG is stored as `x.jpg.komla`, made by Komla strong, after it was decoded back and
-found identical; `x -jpg` gives the JPEG back.
+zpaq-std also has zpaqfranz's `-jpg` (since 2.22.0). Since 2.26.0 it is the one of
+zpaqfranz 66.7: each JPEG keeps its name, `x.jpg`, and its block carries its own ZPAQL
+decoder, so any zpaq gives the JPEG back, slowly; zpaq-std and zpaqfranz 66.7 use their
+native decoder.
 
 ```
 zpaq-std a photos.zpaq /photos -jpg           # JPEGs with Komla
-zpaq-std x photos.zpaq -to out -jpg           # back to x.jpg
-zpaq-std x photos.zpaq -to out                # without -jpg: the x.jpg.komla files
+zpaq-std x photos.zpaq -to out                # back to x.jpg
 ```
 
-| | 151 photos (78.4 MB) | 86 varied JPEGs (88.0 MB) | extract (photos, all threads) |
-|---|---|---|---|
-| nothing | 76.7 MB | 82.0 MB | |
-| `-sa` (PJA) | 57.1 MB | 61.8 MB | 4.9 s |
-| `-jpg` (Komla) | 56.1 MB | 62.1 MB | 11.4 s |
+28 photos (106 MB), zpaq-std 2.26.0:
 
-About as small; but any zpaq gives back the JPEG of a `-sa` block (its ZPAQL decoder),
-while a `.komla` is a JPEG again only with `x -jpg` of zpaq-std 2.22.0+ or zpaqfranz
-66.2+. **For JPEG, use `-sa`.** If both are given, `-jpg` takes the JPEGs.
+| | `-sa` (PJA) | `-jpg` (Komla) |
+|---|---|---|
+| Size | 80.8 MB | 79.1 MB |
+| Memory to compress (`-t8`) | 1.05 GB | 0.55 GB |
+| Time to extract | 7.0 s (107 s without the plugin) | 10.5 s |
+| Needs a plugin | yes, to compress and to extract fast | no |
+
+`-sa` extracts faster and also takes JPEG-LS, lossless JPEG and JPEG 2000: it is still
+the one we recommend. If both are given, `-sa` takes the JPEGs and says so (00746).
+
+**Archives of 2.22.0 to 2.25.0** hold `x.jpg.komla` files. `x -jpg` still gives the JPEGs
+back, and `work komla2jpg` converts extracted `.komla` files. `work jpg2komla`, which made
+them, is gone.
 
 ## What a command used: `-franztime`
 

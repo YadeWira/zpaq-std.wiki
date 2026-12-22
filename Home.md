@@ -46,7 +46,7 @@ was actually added.
 - **Versioned** — each run is a new snapshot inside the same `.zpaq` file
 - **Compressed** — zpaq's internal CM codec, or an external compressor chosen
   per archive with `-ma:`
-- **Photos too** — `-sa` recompresses JPEG, JPEG-LS and JPEG 2000 losslessly (PJA), PNG and JNG (PPA, since 2.9.0, stable since 2.24.0), and Ogg Vorbis (POA, experimental since 2.25.0),
+- **Photos too** — `-sa` recompresses JPEG, JPEG-LS and JPEG 2000 losslessly (PJA), PNG and JNG (PPA, since 2.9.0, stable since 2.24.0), Ogg Vorbis (POA, experimental since 2.25.0) and MP1, MP2 and MP3 (PMPA, experimental since 2.26.0),
   and the archive still opens in any zpaq
 - **Append-only** — never modifies existing data; ideal for incremental sync
 - **Self-verifying** — per-block CRC-32 / XXHASH64 / SHA-1, optional
