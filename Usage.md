@@ -244,7 +244,7 @@ six, then `ppa3`, `ppa1` and `ppa2`, then `poa1` and `pmpa1` (experimental). A p
 its plugin, as before. `-sa:pja` is what `-sa` was up to 2.8.0.
 
 **Ogg Vorbis: `poa1` (since 2.25.0, experimental).** A third plugin,
-[POA](https://github.com/YadeWira/POA) 0.6.0 (`codecs/poa.dll` or `.so`, in the
+[POA](https://github.com/YadeWira/POA) 0.6.1 (`codecs/poa.dll` or `.so`, in the
 `extra-codecs` download), takes Ogg files with Vorbis audio; other Ogg (Opus, FLAC,
 Speex, Theora) is left to `-m`. Its ZPAQL decoder (33,114 bytes) is slow without the
 plugin, about 66 KB/s in zpaq 7.15, so a group of its files is kept to 4 MiB. While it is

@@ -45,9 +45,9 @@ compressors/
 ├── bsc/         12 src + 15 h   (+libsais)
 ├── lzham/       19 src + 29 h   (lzham-ex; needs -fno-strict-aliasing)
 ├── sylz/         3 .pas + 1 .c  (syc v1.0.0; Free Pascal, plugin only)
-├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.21, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
+├── pja/         16 .pas + 12 .inc + 7 .c + 4 .h (PJA 0.9.22, -sa: JPEG, lossless JPEG, JPEG-LS, JPEG 2000; Free Pascal and C, plugin only)
 ├── ppa/         PPA 0.9.3 (-sa: PNG, APNG, MNG, JNG; Free Pascal and C, plugin only; brings its own copies of PJA, of libdeflate's compressor and of zlib-ng's and zopfli's deflate in vendor/)
-├── poa/         POA 0.6.0 (-sa, experimental: Ogg with Vorbis audio; Free Pascal and C, plugin only; brings its own copies of PJA and PPA in vendor/, BSD licences of libopus, libvorbis, libtheora and libspeex parts in doc/)
+├── poa/         POA 0.6.1 (-sa, experimental: Ogg with Vorbis audio; Free Pascal and C, plugin only; brings its own copies of PJA and PPA in vendor/, BSD licences of libopus, libvorbis, libtheora and libspeex parts in doc/)
 ├── pmpa/        PMPA 0.9.3 (-sa, experimental: MP1, MP2, MP3; Free Pascal and C, plugin only)
 └── ppmd/         4 src +  7 h   (7-Zip SDK, + ppmd_wrapper.c glue)
 ```
@@ -96,8 +96,9 @@ Every codec's version note is `compressors/<codec>/VERSION.txt`: a file called
 `VERSION` in an include directory is what C++'s `<version>` finds on macOS, whose file
 system ignores case.
 
-All six platforms are built and tested on every push by CI
-(`.github/workflows/ci.yml`): every built-in method compresses, extracts and tests,
+All six platforms are built and tested by CI (`.github/workflows/ci.yml`), but macOS
+support is theoretical since 2.26.1: we have no Mac, and a release does not wait for its
+job. On each platform every built-in method compresses, extracts and tests,
 and the archives are compared byte for byte. AArch64 and macOS write the very bytes
 of Linux x86-64; the 32-bit builds differ in four methods (`-ma:brotli`, `-ma:lz6hc1:0`,
 `-ma:lz4f`, `-ma:lz5f`: other valid streams). Windows archives also store each file's
